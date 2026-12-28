@@ -28,7 +28,9 @@ enum Theme {
     static let onSignal = Color("RWOnSignal")
 
     /// Translucent chrome over the video picture.
-    static var chrome: Color { background.opacity(0.78) }
+    static var chrome: Color { surface.opacity(0.85) }
+    /// Height of the back button and pills in the top bar, before Dynamic Type scaling.
+    static let barHeight: CGFloat = 40
 }
 
 /// What the monitor shows. Each has its own tone and symbol.
@@ -58,7 +60,7 @@ enum DisplayMode: Hashable {
         switch self {
         case .live: "dot.radiowaves.left.and.right"
         case .delayed: "clock"
-        case .loop: "repeat"
+        case .loop: "gobackward"
         }
     }
 }

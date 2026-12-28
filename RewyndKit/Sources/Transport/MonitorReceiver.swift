@@ -20,7 +20,7 @@ public final class MonitorReceiver: Sendable {
         /// A camera scanned the QR code and now has a key of its own.
         case cameraPaired(KnownCamera)
         /// A paired camera asks this monitor to light up before it connects.
-        case identifyRequested(cameraName: String)
+        case identifyRequested(cameraName: String, cameraID: String)
         case cameraStatus(CameraStatus)
         /// A new stream started; frames before it cannot be continued.
         case discontinuity
@@ -190,7 +190,7 @@ public final class MonitorReceiver: Sendable {
             if hello.identifyOnly {
                 // Stays pending and never becomes the camera; the camera closes it.
                 connection.send(.hello(Hello(role: .monitor, deviceID: monitorID, deviceName: state.withLock { $0.name })))
-                handler(.identifyRequested(cameraName: hello.deviceName))
+                handler(.identifyRequested(cameraName: hello.deviceName, cameraID: hello.deviceID))
             } else {
                 promote(connection, hello: hello)
             }

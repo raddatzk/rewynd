@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ / %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen.": {
       "localizations": {
         "en": {
@@ -37,16 +47,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ no longer knows this camera. Please scan the QR code again."
-          }
-        }
-      }
-    },
-    "%@ von %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ of %@"
           }
         }
       }
@@ -191,6 +191,16 @@
         }
       }
     },
+    "Auto-Replay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto replay"
+          }
+        }
+      }
+    },
     "Code als Text": {
       "localizations": {
         "en": {
@@ -217,6 +227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter code"
+          }
+        }
+      }
+    },
+    "Das Replay zeigt die doppelte Zeit bis zum gerade gezeigten Bild.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The replay covers twice this time, up to the picture just shown."
           }
         }
       }
@@ -431,6 +451,16 @@
         }
       }
     },
+    "Ende des Replays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay end"
+          }
+        }
+      }
+    },
     "Farbe": {
       "localizations": {
         "en": {
@@ -451,12 +481,12 @@
         }
       }
     },
-    "Filmt und sendet": {
+    "Filmt dich": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Films and streams"
+            "value": "Films you"
           }
         }
       }
@@ -487,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Device too warm, camera paused"
+          }
+        }
+      }
+    },
+    "Hier siehst du dich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch yourself here"
           }
         }
       }
@@ -771,12 +811,12 @@
         }
       }
     },
-    "Position in der Schleife": {
+    "Position im Replay": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position in the loop"
+            "value": "Position in the replay"
           }
         }
       }
@@ -821,62 +861,52 @@
         }
       }
     },
+    "REPLAY": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPLAY"
+          }
+        }
+      }
+    },
+    "REPLAY %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPLAY %@"
+          }
+        }
+      }
+    },
+    "Replay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay"
+          }
+        }
+      }
+    },
+    "Replay %@ / %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay %1$@ / %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "Rewynd": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rewynd"
-          }
-        }
-      }
-    },
-    "SCHLEIFE": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LOOP"
-          }
-        }
-      }
-    },
-    "SCHLEIFE %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LOOP %@"
-          }
-        }
-      }
-    },
-    "Schleife %@ / %@ · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loop %@ / %@ · %@"
-          }
-        }
-      }
-    },
-    "Schleife %lld s": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loop %lld s"
-          }
-        }
-      }
-    },
-    "Schleifenlänge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loop length"
           }
         }
       }
@@ -907,6 +937,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Memory"
+          }
+        }
+      }
+    },
+    "Start des Replays": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay start"
+          }
+        }
+      }
+    },
+    "Startet am Ende wieder von vorn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts over at the end"
           }
         }
       }
@@ -1091,32 +1141,22 @@
         }
       }
     },
-    "Wiederholt die letzten Sekunden bis zum gezeigten Bild": {
+    "Zeigt die letzten Sekunden bis zum gezeigten Bild noch einmal": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repeats the last seconds up to the picture shown"
+            "value": "Shows the last seconds up to the picture shown again"
           }
         }
       }
     },
-    "Zeigt zeitversetzt": {
+    "Zeit, gilt für alle Kameras": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows it delayed"
-          }
-        }
-      }
-    },
-    "Zeiten, gelten für alle Kameras": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Times, apply to all cameras"
+            "value": "Time, for all cameras"
           }
         }
       }
@@ -1137,6 +1177,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Random colour"
+          }
+        }
+      }
+    },
+    "Zurück zu Live": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to live"
+          }
+        }
+      }
+    },
+    "Zurück zum Delay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to delay"
           }
         }
       }
@@ -1281,12 +1341,12 @@
         }
       }
     },
-    "„%@“ ist pausiert, z. B. weil das iPhone gesperrt ist. Sie verbindet sich von selbst wieder.": {
+    "„%@“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” is paused, e.g. because the iPhone is locked. It will reconnect by itself."
+            "value": "“%@” is paused, e.g. because the app is in the background or the iPhone is locked. It will reconnect by itself."
           }
         }
       }

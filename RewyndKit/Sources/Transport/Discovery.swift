@@ -85,8 +85,9 @@ public struct MonitorAdvertisement: Hashable, Sendable {
 
 /// Monitor side: advertises the monitor and accepts camera connections.
 ///
-/// The accepted keys and the advertisement are fixed per `NWListener`, so a change means a new
-/// listener on the same port. Connections that were already accepted keep running.
+/// The accepted keys and the service name are fixed per `NWListener`, so a change means a new
+/// listener on the same port. Connections that were already accepted keep running. A new colour
+/// alone only updates the TXT record of the running listener.
 public final class MonitorListener: Sendable {
     public enum Event: Sendable {
         case ready(port: UInt16)
@@ -147,12 +148,29 @@ public final class MonitorListener: Sendable {
     }
 
     /// Advertise a new name or colour.
+    ///
+    /// Under the same name only the TXT record changes, and the running listener updates it in
+    /// place. Re-registering instead lets browsers on other devices keep the old TXT record
+    /// from their cache, so cameras kept showing the old colour.
     public func update(advertisement: MonitorAdvertisement) {
-        state.withLock {
-            $0.advertisement = advertisement
-            $0.configVersion += 1
+        let updatedInPlace = state.withLock { state -> Bool in
+            defer { state.advertisement = advertisement }
+            guard let listener = state.listener, !state.restartPending, !state.stopped,
+                  state.advertisement?.name == advertisement.name else {
+                state.configVersion += 1
+                return false
+            }
+            listener.service = Self.service(for: advertisement)
+            return true
         }
-        replaceListener()
+        if !updatedInPlace { replaceListener() }
+    }
+
+    private static func service(for advertisement: MonitorAdvertisement) -> NWListener.Service {
+        var txt = NWTXTRecord()
+        txt[RewyndNetwork.monitorIDKey] = advertisement.monitorID
+        txt[RewyndNetwork.colorKey] = advertisement.color
+        return NWListener.Service(name: advertisement.name, type: RewyndNetwork.serviceType, txtRecord: txt)
     }
 
     public func stop() {
@@ -204,10 +222,7 @@ public final class MonitorListener: Sendable {
         }
         let listener = try NWListener(using: RewyndNetwork.parameters(keys: keys), on: port)
         if let advertisement {
-            var txt = NWTXTRecord()
-            txt[RewyndNetwork.monitorIDKey] = advertisement.monitorID
-            txt[RewyndNetwork.colorKey] = advertisement.color
-            listener.service = NWListener.Service(name: advertisement.name, type: RewyndNetwork.serviceType, txtRecord: txt)
+            listener.service = Self.service(for: advertisement)
         }
         listener.stateUpdateHandler = { [weak self, weak listener] newState in
             guard let self, let listener else { return }

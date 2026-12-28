@@ -1,6 +1,13 @@
 import Media
 import Synchronization
 
+/// A keyframe of a replay, for a filmstrip picture.
+public struct LoopKeyframe: Sendable {
+    /// Position in the replay window.
+    public var position: Duration
+    public var sample: EncodedSample
+}
+
 /// The buffer and playback position of one camera, safe to use from several threads.
 ///
 /// The network side calls `append`, the display side calls `advance`.
@@ -37,21 +44,41 @@ public final class StreamStore: Sendable {
 
     // MARK: Loop
 
-    /// Freezes `length` seconds and plays them in a loop. False if nothing was received yet.
+    /// Freezes the last `window` of the stream for a replay and plays its last `selection`.
+    /// False if nothing was received yet.
     ///
-    /// In delayed mode the loop ends at the frame being shown, so it repeats what was just watched.
-    /// In live mode it ends at the newest frame.
+    /// In delayed mode the window ends at the frame being shown, so the replay starts with what
+    /// was just watched. In live mode it ends at the newest frame.
     @discardableResult
-    public func startLoop(length: Duration) -> Bool {
+    public func startLoop(window: Duration, selection: Duration? = nil) -> Bool {
         state.withLock { state in
             let end: Int? = switch state.cursor.mode {
             case .live: nil
             case .delayed: state.cursor.currentIndex
             }
-            guard let clip = LoopClip(buffer: state.buffer, length: length, endIndex: end) else { return false }
-            state.loop = LoopPlayer(clip: clip)
+            guard let clip = LoopClip(buffer: state.buffer, length: window, endIndex: end) else { return false }
+            state.loop = LoopPlayer(clip: clip, selection: selection)
             return true
         }
+    }
+
+    /// The replay's keyframes with their position in the window, for a filmstrip.
+    public var loopKeyframes: [LoopKeyframe] {
+        state.withLock { state in
+            guard let clip = state.loop?.clip else { return [] }
+            return clip.frames.indices.compactMap { index in
+                let frame = clip.frames[index]
+                return frame.isKeyframe ? LoopKeyframe(position: clip.position(of: index), sample: frame.sample) : nil
+            }
+        }
+    }
+
+    public func setLoopRange(start: Duration, end: Duration) {
+        state.withLock { $0.loop?.setRange(start: start, end: end) }
+    }
+
+    public func setLoopAutoRepeat(_ autoRepeat: Bool) {
+        state.withLock { $0.loop?.autoRepeat = autoRepeat }
     }
 
     /// Back to the mode before the loop.

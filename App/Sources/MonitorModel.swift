@@ -9,7 +9,7 @@ import SwiftUI
 import Transport
 import UIKit
 
-/// Monitor role: pairs cameras, receives one, buffers it and plays it live, delayed or as a loop.
+/// Monitor role: pairs cameras, receives one, buffers it and plays it live, delayed or as a replay.
 @MainActor
 @Observable
 final class MonitorModel {
@@ -61,18 +61,17 @@ final class MonitorModel {
         didSet { applyMode() }
     }
 
-    /// Seconds. Shared by all cameras.
+    /// Seconds. Shared by all cameras. The replay covers twice this, up to the frame shown.
     var delaySeconds: Int = MonitorModel.storedSeconds("delaySeconds") {
         didSet {
             UserDefaults.standard.set(delaySeconds, forKey: "delaySeconds")
             applyMode()
+            applyLimits()
         }
     }
 
-    /// Seconds. Shared by all cameras.
-    var loopSeconds: Int = MonitorModel.storedSeconds("loopSeconds") {
-        didSet { UserDefaults.standard.set(loopSeconds, forKey: "loopSeconds") }
-    }
+    /// Small pictures along the replay window, oldest first. Empty until rendered.
+    private(set) var filmstrip: [FilmstripPicture] = []
 
     var delay: Duration { .seconds(delaySeconds) }
 
@@ -99,7 +98,9 @@ final class MonitorModel {
     @ObservationIgnored private var lastDisplayedFrames = 0
     @ObservationIgnored private var lastStoredFrames = 0
     @ObservationIgnored private var identifyTask: Task<Void, Never>?
+    @ObservationIgnored private var connectedCameraID: String?
     @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
+    @ObservationIgnored private var filmstripTask: Task<Void, Never>?
 
     init() {
         var color = UserDefaults.standard.string(forKey: "monitorColorHex") ?? ""
@@ -111,6 +112,7 @@ final class MonitorModel {
         monitorName = UserDefaults.standard.string(forKey: "monitorName") ?? ""
         player = VideoPlayer(store: store)
         knownCameraCount = pairingStore.knownCameras().count
+        applyLimits()
     }
 
     func start() {
@@ -176,6 +178,10 @@ final class MonitorModel {
         }
         store.removeAll()
         looping = false
+        filmstripTask?.cancel()
+        filmstrip = []
+        connectedCameraID = nil
+        stopIdentifying()
     }
 
     /// The name asked for on first start.
@@ -215,18 +221,24 @@ final class MonitorModel {
         return UIImage(cgImage: image)
     }
 
-    // MARK: Loop
+    // MARK: Replay
 
-    /// The switcher: live, delayed or loop.
+    /// The switcher: live, delayed or replay.
+    ///
+    /// The replay holds twice the delay up to the frame just shown and starts with the last
+    /// delay's worth: one attempt at the exercise, with room to look further back.
     func select(_ target: DisplayMode) {
         switch target {
         case .loop:
             guard !looping else { return }
-            looping = store.startLoop(length: .seconds(loopSeconds))
+            looping = store.startLoop(window: delay * 2, selection: delay)
+            if looping { renderFilmstrip() }
         case .live, .delayed:
             if looping {
                 store.stopLoop()
                 looping = false
+                filmstripTask?.cancel()
+                filmstrip = []
             }
             mode = target == .live ? .live : .delayed
         }
@@ -234,8 +246,32 @@ final class MonitorModel {
 
     func setLoopPaused(_ paused: Bool) { store.setLoopPaused(paused) }
     func setLoopRate(_ rate: Double) { store.setLoopRate(rate) }
-    func seekLoop(to seconds: Double) { store.seekLoop(to: .milliseconds(Int64(seconds * 1000))) }
+    func seekLoop(to seconds: Double) { store.seekLoop(to: .seconds(seconds)) }
     func stepLoop(by frames: Int) { store.stepLoop(by: frames) }
+    func setLoopRange(start: Double, end: Double) { store.setLoopRange(start: .seconds(start), end: .seconds(end)) }
+    func setLoopAutoRepeat(_ autoRepeat: Bool) { store.setLoopAutoRepeat(autoRepeat) }
+
+    /// How many pictures the filmstrip shows at most; keyframes come once a second.
+    static let filmstripCount = 16
+
+    private func renderFilmstrip() {
+        filmstripTask?.cancel()
+        filmstrip = []
+        let keyframes = store.loopKeyframes
+        guard !keyframes.isEmpty else { return }
+        // Evenly spread over the window.
+        let count = min(Self.filmstripCount, keyframes.count)
+        let picked = (0..<count).map { keyframes[$0 * keyframes.count / count] }
+        filmstripTask = Task { [weak self] in
+            let images = await Task.detached(priority: .userInitiated) {
+                ThumbnailRenderer.render(picked.map(\.sample))
+            }.value
+            guard !Task.isCancelled, let self, self.looping else { return }
+            self.filmstrip = zip(picked, images).compactMap { keyframe, image in
+                image.map { FilmstripPicture(position: keyframe.position.seconds, image: $0) }
+            }
+        }
+    }
 
     // MARK: Internals
 
@@ -252,10 +288,15 @@ final class MonitorModel {
         switch event {
         case .listening:
             listenProblem = nil
-        case .cameraConnected(let name, _):
+        case .cameraConnected(let name, let cameraID):
             cameraState = .connected(name)
+            connectedCameraID = cameraID
             cameraInterrupted = false
-        case .identifyRequested(let cameraName):
+            // The camera that asked is here now: the light has done its job.
+            stopIdentifying()
+        case .identifyRequested(let cameraName, let cameraID):
+            // A late request from the camera already shown would only cover its picture.
+            guard cameraID != connectedCameraID else { return }
             identifyingCamera = cameraName
             identifyTask?.cancel()
             identifyTask = Task { [weak self] in
@@ -276,11 +317,18 @@ final class MonitorModel {
                 cameraState = cameraInterrupted ? .paused(name) : .lost(name, reason: reason)
             }
             cameraInterrupted = false
+            connectedCameraID = nil
         case .failed(let reason):
             listenProblem = reason
         case .sample, .discontinuity:
             break
         }
+    }
+
+    private func stopIdentifying() {
+        identifyTask?.cancel()
+        identifyTask = nil
+        identifyingCamera = nil
     }
 
     private func refreshStatistics() {
@@ -293,12 +341,30 @@ final class MonitorModel {
         lastStoredFrames = bufferStatistics.storedFrames
     }
 
-    /// Shrinks the buffer, but never below what the longest delay needs.
+    /// Shrinks the buffer, but never below what the delay itself needs. The replay then holds
+    /// less than twice the delay.
     private func handleMemoryWarning() {
         memoryWarnings += 1
-        let minimum = Duration.seconds(Self.durationRange.upperBound + 15)
-        store.limits = store.limits.reducedForMemoryWarning(statistics: store.statistics, minimumDuration: minimum)
+        store.limits = store.limits.reducedForMemoryWarning(statistics: store.statistics,
+                                                            minimumDuration: delay + .seconds(15))
     }
+
+    /// Room for the delay and a replay of twice the delay, less after memory warnings.
+    private func applyLimits() {
+        var limits = RingBuffer.Limits.replay(delay: delay)
+        if memoryWarnings > 0 {
+            limits = limits.reducedForMemoryWarning(statistics: store.statistics, minimumDuration: delay + .seconds(15))
+        }
+        store.limits = limits
+    }
+}
+
+/// One picture of the replay's filmstrip.
+struct FilmstripPicture: Identifiable {
+    /// Seconds from the start of the replay window.
+    var position: Double
+    var image: CGImage
+    var id: Double { position }
 }
 
 /// Asks the camera for a keyframe at most once a second.

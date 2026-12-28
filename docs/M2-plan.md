@@ -13,7 +13,7 @@ devices come last and wait for that test.
 
 | Part | State |
 |---|---|
-| 1. Loop, scrubbing, speeds | Done, unit-tested, checked in the simulator |
+| 1. Replay, scrubbing, speeds | Done, unit-tested, checked in the simulator; reworked into a replay with filmstrip (see below) |
 | 2. Pairing and TLS | Done, tested over localhost and real Bonjour; checked in the simulator |
 | 3. App | Done; QR scanning itself still needs a real camera |
 | 4a. Reconnect after locking | Built; checked in the simulator (Home button on camera and monitor); needs a device check |
@@ -30,6 +30,12 @@ Changes against the plan below:
   connected cameras stay connected.
 - From delayed mode the loop ends at the picture being shown, so it repeats what was just
   watched; from live it ends at the newest frame. Speeds are 0.25x, 0.5x, 1x and 2x.
+- The loop became a **replay** after the first device test: it holds 2 × delay up to the picture
+  shown and starts with the last delay selected (start handle in the middle). A filmstrip of
+  keyframe thumbnails (decoded small with VideoToolbox) carries handles for start and end and
+  the playhead; auto-replay repeats the part or stops at its end. The separate loop length
+  setting is gone, and the ring buffer is sized from the delay (3 × delay + 15 s) instead of a
+  fixed 3 minutes.
 - Over a Bonjour service endpoint a rejected TLS key never fails the connection, it stays in
   `preparing`. Both sides therefore give up after a 10 s handshake timeout. A camera with a
   scanned code treats that as "code invalid"; a camera with a stored key reports "monitor does

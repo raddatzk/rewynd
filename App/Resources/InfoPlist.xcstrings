@@ -1,57 +1,69 @@
 {
-  "sourceLanguage": "de",
-  "strings": {
-    "NSCameraUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd nutzt die Kamera, um das Bild an deinen Monitor zu senden."
+  "sourceLanguage" : "de",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd uses the camera to stream video to your monitor device."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd"
           }
         }
       }
     },
-    "NSLocalNetworkUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd findet deine anderen Geräte im lokalen Netzwerk und verbindet sich mit ihnen. Das Video verlässt deine Geräte nicht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd finds and connects to your other devices on the local network. Video never leaves your devices."
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rewynd"
           }
         }
       }
     },
-    "CFBundleDisplayName": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd"
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd nutzt die Kamera, um das Bild an deinen Monitor zu senden."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewynd"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd uses the camera to stream video to your monitor device."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd findet deine anderen Geräte im lokalen Netzwerk und verbindet sich mit ihnen. Das Video verlässt deine Geräte nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewynd finds and connects to your other devices on the local network. Video never leaves your devices."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

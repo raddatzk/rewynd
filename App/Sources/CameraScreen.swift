@@ -14,14 +14,8 @@ struct CameraScreen: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {
-                HStack(alignment: .top) {
-                    Button(action: exit) {
-                        Image(systemName: "chevron.left")
-                            .font(.headline)
-                            .padding(12)
-                            .background(Theme.chrome, in: Circle())
-                    }
-                    .accessibilityLabel("Zurück zur Rollenwahl")
+                HStack(spacing: 10) {
+                    BackButton(action: exit)
                     Spacer()
                     StatusPill(text: statusText, color: statusColor, symbol: statusSymbol)
                 }
@@ -284,10 +278,29 @@ struct StatusPill: View {
             Text(text).font(.subheadline.weight(.semibold))
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .frame(minHeight: barHeight)
         .background(Theme.chrome, in: Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    @ScaledMetric(relativeTo: .subheadline) private var barHeight = Theme.barHeight
+}
+
+/// Round back button, same height as the pills next to it so the top bar lines up.
+struct BackButton: View {
+    var action: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var size = Theme.barHeight
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.subheadline.weight(.semibold))
+                .frame(width: size, height: size)
+                .background(Theme.chrome, in: Circle())
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Zurück zur Rollenwahl")
     }
 }
 

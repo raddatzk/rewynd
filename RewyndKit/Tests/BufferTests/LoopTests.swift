@@ -35,7 +35,7 @@ struct LoopTests {
 
     @Test func emptyBufferHasNoLoop() {
         let store = StreamStore(mode: .live)
-        #expect(!store.startLoop(length: .seconds(20)))
+        #expect(!store.startLoop(window: .seconds(20)))
         #expect(store.loopState == nil)
     }
 
@@ -148,7 +148,7 @@ struct LoopTests {
         let shown = try #require(store.advance(now: now).frames.last?.frame.sample.sequence)
         #expect(shown == 1199)
 
-        #expect(store.startLoop(length: .seconds(10)))
+        #expect(store.startLoop(window: .seconds(10)))
         var lastInLoop: UInt64 = 0
         var tick = now
         for _ in 0..<(60 * 11) {
@@ -169,7 +169,7 @@ struct LoopTests {
             store.append(generator.next(), arrival: Timestamp(nanoseconds: generator.presentationTime))
         }
         _ = store.advance(now: .seconds(60))
-        #expect(store.startLoop(length: .seconds(10)))
+        #expect(store.startLoop(window: .seconds(10)))
         var last: UInt64 = 0
         var tick = Timestamp.seconds(60)
         for _ in 0..<(60 * 11) {
@@ -215,7 +215,7 @@ struct LoopTests {
         }
         let now = Timestamp.seconds(60)
         _ = store.advance(now: now)
-        #expect(store.startLoop(length: .seconds(10)))
+        #expect(store.startLoop(window: .seconds(10)))
         let looping = store.advance(now: now)
         #expect(looping.flush)
         if case .looping(let state) = looping.status {
@@ -230,5 +230,117 @@ struct LoopTests {
         let back = store.advance(now: now + .milliseconds(10))
         #expect(back.flush)
         #expect(back.frames.last?.frame.sample.sequence == 1199)
+    }
+
+    // MARK: Replay range
+
+    func replayPlayer(window: Int = 20, selection: Int? = 10) throws -> (LoopPlayer, Timestamp) {
+        let (buffer, _, last) = filledBuffer()
+        let clip = try #require(LoopClip(buffer: buffer, length: .seconds(window)))
+        return (LoopPlayer(clip: clip, selection: selection.map { .seconds($0) }), last)
+    }
+
+    @Test func selectionStartsInTheMiddleOfTheWindow() throws {
+        let (player, _) = try replayPlayer()
+        let state = player.state
+        #expect(state.rangeEnd == state.duration)
+        #expect(state.rangeStart == state.duration - .seconds(10))
+        #expect(state.position == state.rangeStart)
+    }
+
+    @Test func autoRepeatStartsThePartAgain() throws {
+        var (player, now) = try replayPlayer()
+        let start = player.state.rangeStart
+        _ = player.advance(now: now)
+        var wrapped = false
+        var previous = player.state.position
+        for _ in 0..<(30 * 12) {
+            now = now + .frames(1)
+            _ = player.advance(now: now)
+            let position = player.state.position
+            #expect(position >= start)
+            if position < previous { wrapped = true }
+            previous = position
+        }
+        #expect(wrapped)
+        #expect(!player.state.isPaused)
+    }
+
+    @Test func withoutAutoRepeatItStopsAtTheEnd() throws {
+        var (player, now) = try replayPlayer()
+        player.autoRepeat = false
+        _ = player.advance(now: now)
+        for _ in 0..<(30 * 12) {
+            now = now + .frames(1)
+            _ = player.advance(now: now)
+        }
+        #expect(player.state.isPaused)
+        #expect(player.state.position == player.state.rangeEnd)
+        // Play starts the part again.
+        player.setPaused(false)
+        #expect(player.state.position == player.state.rangeStart)
+    }
+
+    @Test func rangeIsClampedAndNeverTooShort() throws {
+        var (player, _) = try replayPlayer()
+        let duration = player.state.duration
+        player.setRange(start: .seconds(-5), end: duration + .seconds(5))
+        #expect(player.state.rangeStart == .zero)
+        #expect(player.state.rangeEnd == duration)
+        // The start handle stops before the end handle.
+        player.setRange(start: duration, end: duration)
+        #expect(player.state.rangeEnd == duration)
+        #expect(player.state.rangeStart == duration - LoopPlayer.minimumRange)
+        // The end handle stops after the start handle.
+        player.setRange(start: .seconds(5), end: .seconds(5))
+        player.setRange(start: .seconds(5), end: .seconds(2))
+        #expect(player.state.rangeStart == .seconds(5))
+        #expect(player.state.rangeEnd == .seconds(5) + LoopPlayer.minimumRange)
+    }
+
+    @Test func seekAndStepsStayInTheRange() throws {
+        var (player, now) = try replayPlayer()
+        player.setRange(start: .seconds(4), end: .seconds(8))
+        player.seek(to: .seconds(1))
+        #expect(player.state.position == .seconds(4))
+        player.seek(to: .seconds(15))
+        #expect(player.state.position == .seconds(8))
+        _ = player.advance(now: now)
+        for _ in 0..<10 { player.step(by: 1) }
+        #expect(player.state.position <= .seconds(8))
+        for _ in 0..<400 { player.step(by: -1) }
+        #expect(player.state.position >= .seconds(4))
+        #expect(player.state.position < .seconds(4) + .frames(1))
+        now = now + .frames(1)
+        _ = player.advance(now: now)
+    }
+
+    @Test func positionMovesIntoAMovedRange() throws {
+        var (player, _) = try replayPlayer()
+        player.setRange(start: .seconds(2), end: .seconds(5))
+        #expect(player.state.position == .seconds(2))
+    }
+
+    @Test func storeListsKeyframesOfTheReplay() throws {
+        let store = StreamStore(mode: .live)
+        var generator = StreamGenerator(keyframeBytes: 10, frameBytes: 1)
+        for _ in 0..<(30 * 30) {
+            let sample = generator.next()
+            store.append(sample, arrival: Timestamp(nanoseconds: sample.presentationTime))
+        }
+        #expect(store.startLoop(window: .seconds(20), selection: .seconds(10)))
+        let keyframes = store.loopKeyframes
+        #expect(keyframes.count >= 20 && keyframes.count <= 22)
+        #expect(keyframes.allSatisfy { $0.sample.isKeyframe })
+        #expect(zip(keyframes, keyframes.dropFirst()).allSatisfy { $0.position < $1.position })
+        let state = try #require(store.loopState)
+        #expect(state.rangeStart == state.duration - .seconds(10))
+    }
+
+    @Test func replayLimitsHoldThreeTimesTheDelay() {
+        let limits = RingBuffer.Limits.replay(delay: .seconds(120))
+        #expect(limits.maxDuration == .seconds(375))
+        #expect(limits.maxBytes >= 375 * 1_000_000)
+        #expect(RingBuffer.Limits.replay(delay: .seconds(5)).maxDuration == .seconds(60))
     }
 }

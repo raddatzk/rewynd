@@ -1,16 +1,27 @@
 import Media
 
-/// What the loop is doing, for the UI.
+/// What the replay is doing, for the UI.
+///
+/// The replay holds a window of the stream; the part between `rangeStart` and `rangeEnd` is
+/// played. All positions count from the window's start.
 public struct LoopState: Hashable, Sendable {
-    /// Length of the loop.
+    /// Length of the whole window.
     public var duration: Duration
-    /// Current position from the loop's start.
+    /// Current position in the window.
     public var position: Duration
+    /// The played part of the window.
+    public var rangeStart: Duration
+    public var rangeEnd: Duration
+    /// Start over at `rangeStart` after `rangeEnd`; otherwise stop there.
+    public var autoRepeat: Bool
     /// 1, 0.5 or 0.25 for slow motion.
     public var rate: Double
     public var isPaused: Bool
     /// Memory held by the clip's frames.
     public var byteCount: Int
+
+    /// The played part never gets shorter than this (or the whole window, if that is shorter).
+    public static let minimumRange: Duration = .milliseconds(500)
 }
 
 /// A fixed copy of the last seconds of a stream, starting at a keyframe.
@@ -83,13 +94,17 @@ struct LoopClip: FrameSequence, Sendable {
     }
 }
 
-/// Plays a loop clip: wraps around, pauses, scrubs, steps frames, slow motion.
+/// Plays a part of a clip: repeats or stops at its end, pauses, scrubs, steps frames, slow motion.
 struct LoopPlayer: Sendable {
     /// Slow motion never needs more catch-up than normal speed.
     static let maximumCatchUp = PlaybackCursor.maximumCatchUp
+    static let minimumRange = LoopState.minimumRange
 
     let clip: LoopClip
     private(set) var position: Duration = .zero
+    private(set) var rangeStart: Duration = .zero
+    private(set) var rangeEnd: Duration
+    var autoRepeat = true
     var rate: Double = 1
     var isPaused = false
     private var currentIndex: Int?
@@ -97,13 +112,65 @@ struct LoopPlayer: Sendable {
     private var steppedIndex: Int?
     private var lastTick: Timestamp?
 
-    init(clip: LoopClip) {
+    /// - Parameter selection: Length of the part played at first, ending at the clip's end. Nil: all of it.
+    init(clip: LoopClip, selection: Duration? = nil) {
         self.clip = clip
+        rangeEnd = clip.duration
+        if let selection {
+            rangeStart = max(clip.duration - selection, .zero)
+        }
+        position = rangeStart
     }
 
     var state: LoopState {
-        LoopState(duration: clip.duration, position: min(position, clip.duration), rate: rate, isPaused: isPaused,
-                  byteCount: clip.byteCount)
+        LoopState(duration: clip.duration, position: min(position, clip.duration),
+                  rangeStart: rangeStart, rangeEnd: rangeEnd, autoRepeat: autoRepeat,
+                  rate: rate, isPaused: isPaused, byteCount: clip.byteCount)
+    }
+
+    /// Moves the played part. A handle stops `minimumRange` before the other one; the position
+    /// moves into the part if it was outside.
+    mutating func setRange(start: Duration, end: Duration) {
+        let minimum = min(Self.minimumRange, clip.duration)
+        var newStart = min(max(start, .zero), clip.duration)
+        var newEnd = min(max(end, .zero), clip.duration)
+        if newEnd - newStart < minimum {
+            if newStart != rangeStart && newEnd == rangeEnd {
+                newStart = max(newEnd - minimum, .zero)
+            } else {
+                newEnd = min(newStart + minimum, clip.duration)
+            }
+            if newEnd - newStart < minimum {
+                // Against an edge of the window.
+                newStart = max(newEnd - minimum, .zero)
+                newEnd = min(newStart + minimum, clip.duration)
+            }
+        }
+        rangeStart = newStart
+        rangeEnd = newEnd
+        if position < rangeStart || position > rangeEnd {
+            position = rangeStart
+            steppedIndex = nil
+        }
+    }
+
+    /// Position at which the part ends: its last frame is shown for one frame before that.
+    private var rangeLimit: Duration {
+        let last = clip.index(at: rangeEnd)
+        let shownFor: Duration = last + 1 < clip.frames.count
+            ? clip.frames[last + 1].playoutTime - clip.frames[last].playoutTime
+            : clip.period - clip.duration
+        return clip.position(of: last) + max(shownFor, .milliseconds(1))
+    }
+
+    /// First frame of the part.
+    private var firstIndexInRange: Int {
+        var index = clip.index(at: rangeStart)
+        if clip.position(of: index) < rangeStart, index + 1 < clip.frames.count,
+           clip.position(of: index + 1) <= rangeEnd {
+            index += 1
+        }
+        return max(index, clip.firstShownIndex)
     }
 
     /// The renderer lost its state: the next step seeks.
@@ -113,30 +180,43 @@ struct LoopPlayer: Sendable {
 
     mutating func setPaused(_ paused: Bool) {
         isPaused = paused
-        if !paused { steppedIndex = nil }
+        if !paused {
+            steppedIndex = nil
+            // Stopped at the end: play starts the part again.
+            if position >= rangeEnd { position = rangeStart }
+        }
     }
 
     mutating func seek(to newPosition: Duration) {
-        position = min(max(newPosition, .zero), clip.duration)
+        position = min(max(newPosition, rangeStart), rangeEnd)
         steppedIndex = nil
     }
 
-    /// Pauses and moves by whole frames. Stays within the loop.
+    /// Pauses and moves by whole frames. Stays within the played part.
     mutating func step(by frames: Int) {
         isPaused = true
         let from = steppedIndex ?? currentIndex ?? clip.index(at: position)
-        let target = min(max(from + frames, clip.firstShownIndex), clip.frames.count - 1)
+        let last = max(clip.index(at: rangeEnd), firstIndexInRange)
+        let target = min(max(from + frames, firstIndexInRange), last)
         steppedIndex = target
-        position = clip.position(of: target)
+        position = min(max(clip.position(of: target), rangeStart), rangeEnd)
     }
 
     mutating func advance(now: Timestamp) -> PlaybackStep {
         if let lastTick, !isPaused {
             let elapsed = Double((now - lastTick).nanoseconds) * rate
             position += .nanoseconds(Int64(elapsed))
-            if position >= clip.period {
-                // Wrap around to the start of the loop.
-                position = .nanoseconds(position.nanoseconds % clip.period.nanoseconds)
+            let limit = rangeLimit
+            if position >= limit {
+                if autoRepeat {
+                    // Start the part again, keeping the time that ran past its end.
+                    let length = max((limit - rangeStart).nanoseconds, 1)
+                    position = rangeStart + .nanoseconds((position - rangeStart).nanoseconds % length)
+                } else {
+                    // Stop on the last frame of the part.
+                    position = rangeEnd
+                    isPaused = true
+                }
             }
         }
         lastTick = now

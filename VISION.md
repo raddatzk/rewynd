@@ -9,7 +9,7 @@ Set up an iPhone, perform an action, walk over to the iPad and watch yourself do
 Rewynd is an app for iPhone and iPad. Each device takes one of two roles:
 
 - **Camera**: films and streams.
-- **Monitor**: receives one or more cameras, buffers them and shows them delayed or as a loop.
+- **Monitor**: receives one or more cameras, buffers them and shows them delayed or as a replay.
 
 ## Why
 
@@ -28,7 +28,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own.
    A camera that was paired before lists the monitor by name and colour. Tapping it makes that monitor light up in its colour; the camera only connects after the user confirms it is the right one. With several monitors set up side by side, nothing connects to the wrong one by itself.
 3. The monitor shows the picture, initially live so the camera can be aligned.
-4. Set a delay, or later view a time range as a loop.
+4. Set a delay. After an attempt, switch to the replay and watch it again, slower if needed.
 5. With additional cameras a tile view appears. Tapping a tile opens it full screen.
 
 ## Monitor features
@@ -37,12 +37,13 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 |---|---|
 | Live | Picture as direct as possible, for alignment |
 | Delayed | Runs permanently offset by X seconds |
-| Loop | X seconds are frozen and repeated as often as desired: from Delayed the X seconds up to the picture being shown, from Live the last X seconds |
+| Replay | The last 2 × X seconds are frozen, up to the picture being shown (from Live: up to now). The last X seconds, one attempt, are selected and play; handles widen or narrow the part |
 
-- Delay and loop length: 5 to 120 seconds, default 20.
-- The three modes are one switcher: Live | −X s | Loop. The selected part always shows the current mode.
-- In loop mode: pause, scrubbing, single frame forward/back, 0.25x, 0.5x, 1x and 2x.
-- Choosing Live or the delay again ends the loop.
+- Delay: 5 to 120 seconds, default 20. The delay is the time an attempt takes, so the replay is derived from it.
+- The three modes are one switcher: Live | −X s | Replay. The selected part always shows the current mode.
+- Replay is the second step of the delay, not a mode of its own: exercise until an attempt felt right, then look at it.
+- Replay controls, top to bottom: back to the delay, single frame back/forward, play/pause, auto-replay (repeat or stop at the end), 0.25x to 2x; below them a filmstrip of the 2 × X seconds with handles for start and end and the playhead on it. The start handle begins in the middle.
+- "Back to the delay" ends the replay; the delayed picture continues without a gap.
 - Tiles: 1 to 4 cameras, layout adapts to the count.
 
 ## Design
@@ -57,13 +58,13 @@ A small palette, each tone with one meaning:
 | Lavender Gray | `#8E7F94` (text: `#B3A6B8`) | Secondary text, lines |
 | Apricot | `#F4C9B5` | Accent: controls |
 | Muted Pool | `#88C9D4` | Delayed mode (normal operation) |
-| Lavender | `#A893C2` | Loop |
+| Lavender | `#A893C2` | Replay |
 | Deep Blush | `#D9A5A0` | "On air" and attention: live, camera sending, warnings, errors |
 
 The app icon uses the same tones. Every colour has a variant for Increase Contrast.
 
 ### Never colour alone
-Everything must stay recognisable in grayscale, with colour blindness and with Increase Contrast. Every colour-coded meaning also has a symbol and text: live is a broadcast symbol, delayed a clock with "−20 s", loop a repeat arrow; connection states have their own symbols. The tones are also spaced in lightness, so they stay apart in grayscale.
+Everything must stay recognisable in grayscale, with colour blindness and with Increase Contrast. Every colour-coded meaning also has a symbol and text: live is a broadcast symbol, delayed a clock with "−20 s", replay a circular back arrow; connection states have their own symbols. The tones are also spaced in lightness, so they stay apart in grayscale.
 
 ### Monitor identity
 Each monitor has a name, chosen on first start and changeable in the settings, and a random identification colour (a hex code), changeable in the settings as well. The colour is not part of the name and is not one of the palette's tones: it only marks the monitor (badge, camera list, lighting up), always next to the name.
@@ -72,7 +73,7 @@ Each monitor has a name, chosen on first start and changeable in the settings, a
 
 ### Core idea
 
-Each camera has a ring buffer of **compressed** frames. Live, Delayed and Loop are just different playback positions in that buffer, not separate pipelines.
+Each camera has a ring buffer of **compressed** frames. Live, Delayed and Replay are just different playback positions in that buffer, not separate pipelines.
 
 ```
 Camera:   AVCaptureSession -> VideoToolbox (HEVC) -> Network.framework
@@ -92,8 +93,8 @@ Monitor:  Network.framework -> RingBuffer -> PlaybackCursor -> AVSampleBufferDis
 
 - Memory: about 60 MB per minute and camera at 8 Mbit/s.
 - Fixed upper limit per camera; oldest frames are dropped first, always up to a keyframe.
-- Start: 3 minutes per camera in RAM. React to memory warnings by shrinking.
-- A loop holds on to its range. New frames keep arriving in parallel.
+- Size follows the delay: 3 × X + 15 seconds per camera (the delay plus a replay of 2 × X before the picture shown). React to memory warnings by shrinking, never below what the delay needs.
+- A replay holds on to its window. New frames keep arriving in parallel.
 
 ### Modules
 
@@ -120,9 +121,9 @@ One iPhone, one iPad, fixed delay of 20 seconds, no pairing yet.
 **Done when:** 30 minutes of operation on real devices run without dropouts and without growing memory use, once on Wi-Fi and once without a router.
 
 ### M2: Usable
-QR code pairing with TLS, remembered cameras, adjustable delay, loop with scrubbing and slow motion, automatic reconnect.
+QR code pairing with TLS, remembered cameras, adjustable delay, replay with scrubbing and slow motion, automatic reconnect.
 
-**Done when:** an unknown or invalid key is rejected, nothing is lost during a loop, and the connection comes back on its own after briefly locking the iPhone.
+**Done when:** an unknown or invalid key is rejected, nothing is lost during a replay, and the connection comes back on its own after briefly locking the iPhone.
 
 ### M3: Multiple cameras
 Up to 4 cameras, tile view, full screen.

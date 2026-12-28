@@ -17,16 +17,17 @@ Build from branch `m2` (it contains M1 plus everything since). Each box is one o
 
 ## M1: 30 minutes, twice
 Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the monitor).
-- [ ] On Wi-Fi: no dropouts; memory levels off after about 3 minutes and does not grow after that.
+- [ ] On Wi-Fi: no dropouts; memory levels off after about 75 seconds (buffer: 3 × delay + 15 s) and does not grow after that.
 - [ ] Without a router: Wi-Fi switched on on both devices but not joined to any network. Same checks.
 - [ ] Rotation: hold the iPhone in portrait and landscape; the picture on the iPad is upright.
 - [ ] Note battery level and how warm the iPhone gets (diagnostics shows the thermal state).
 
 ## M2
 - [ ] Delay 5–120 s in the settings; the shown delay matches (diagnostics: "lag").
-- [ ] Live | −X s | Loop switcher: from −X s, Loop repeats the seconds up to the picture shown.
-- [ ] In the loop: pause, scrub, one frame back/forward, ¼× ½× 1× 2×; Live or −X s ends it.
-- [ ] Nothing is lost during a loop: after leaving it, the delayed picture continues normally.
+- [ ] Live | −X s | Replay switcher: from −X s, Replay starts with the X seconds up to the picture shown; the start handle sits in the middle of the filmstrip.
+- [ ] Filmstrip: pictures appear; dragging a handle shows that picture; tapping or dragging the strip moves the playhead.
+- [ ] Pause, one frame back/forward, ¼× ½× 1× 2×; Auto-Replay off stops at the end handle, Play starts again at the start handle.
+- [ ] Nothing is lost during a replay: after "Zurück zum Delay" the delayed picture continues normally.
 - [ ] Lock the iPhone for 10–30 s: the iPad says the camera is paused; after unlocking it reconnects by itself.
 - [ ] Lock the iPad for 10–30 s: after unlocking, the camera reconnects by itself.
 - [ ] Wi-Fi off on the iPhone: after a few seconds the camera asks whether Wi-Fi is on.
@@ -34,7 +35,7 @@ Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the m
 ## Accessibility
 - [ ] Settings › Accessibility › Display & Text Size › Color Filters › Grayscale: modes and states still readable.
 - [ ] Settings › Accessibility › Display & Text Size › Increase Contrast: text and controls still clear.
-- [ ] VoiceOver: role buttons, back, settings, diagnostics, switcher and loop controls are announced.
+- [ ] VoiceOver: role buttons, back, settings, diagnostics, switcher and replay controls (including both handles) are announced.
 - [ ] Device language English: the app switches to English.
 
 ## Report back

@@ -244,7 +244,7 @@ struct LoopbackTests {
                                        cameraID: "camera-2", deviceName: "Second") { continuation.resume(returning: $0) }
         }
         #expect(result == .identified)
-        #expect(await monitorLog.wait { $0.contains { if case .identifyRequested(let name) = $0 { name == "Second" } else { false } } })
+        #expect(await monitorLog.wait { $0.contains { if case .identifyRequested(let name, _) = $0 { name == "Second" } else { false } } })
         // The streaming camera is still the current one.
         again.send(sample(0))
         #expect(await monitorLog.wait { $0.samples.contains { $0.sequence == 0 } })
@@ -570,5 +570,25 @@ struct BonjourTests {
             return false
         })
         #expect(receiver.pairingCode.monitorName.hasPrefix("Halle links"))
+    }
+
+    /// A browser that already sees the monitor must also pick up a new colour under the same name.
+    @Test func runningBrowserSeesColourChange() async throws {
+        let (receiver, monitor, browser) = try await advertisedMonitor(store: InMemoryPairingStore(), log: EventLog())
+        defer { receiver.stop(); browser.stop() }
+
+        let browserLog = EventLog<MonitorBrowser.Event>()
+        let watcher = MonitorBrowser()
+        watcher.start { browserLog.append($0) }
+        defer { watcher.stop() }
+        func sees(_ color: String) async -> Bool {
+            await browserLog.wait { events in
+                guard case .monitors(let list) = events.last(where: { if case .monitors = $0 { true } else { false } }) else { return false }
+                return list.contains { $0.monitorID == monitor.monitorID && $0.color == color }
+            }
+        }
+        #expect(await sees("#3366FF"))
+        receiver.rename(to: monitor.name, color: "#FF8800")
+        #expect(await sees("#FF8800"))
     }
 }

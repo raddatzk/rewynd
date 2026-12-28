@@ -53,8 +53,8 @@ struct RolePicker: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        RoleButton(title: "Kamera", subtitle: "Filmt und sendet", systemImage: "video.fill") { role = .camera }
-        RoleButton(title: "Monitor", subtitle: "Zeigt zeitversetzt", systemImage: "play.rectangle.fill") { role = .monitor }
+        RoleButton(title: "Kamera", subtitle: "Filmt dich", systemImage: "video.fill") { role = .camera }
+        RoleButton(title: "Monitor", subtitle: "Hier siehst du dich", systemImage: "play.rectangle.fill") { role = .monitor }
     }
 }
 

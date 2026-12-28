@@ -46,12 +46,14 @@ struct MonitorBadge: View {
             Circle().fill(color).frame(width: 14, height: 14)
             Text(name).font(.subheadline.weight(.semibold))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 14)
+        .frame(minHeight: barHeight)
         .background(Theme.chrome, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
     }
+
+    @ScaledMetric(relativeTo: .subheadline) private var barHeight = Theme.barHeight
 }
 
 /// Asked once, the first time this device is a monitor. Cameras show this name.

@@ -24,6 +24,14 @@ public struct RingBuffer: Sendable {
         /// 3 minutes. At 8 Mbit/s that is about 180 MB; the byte limit leaves room for peaks.
         public static let standard = Limits(maxBytes: 256 * 1024 * 1024, maxDuration: .seconds(180))
 
+        /// Enough for the delay and a replay of twice the delay before the frame shown, with
+        /// headroom. At 120 s delay that is 375 s, about 375 MB at 8 Mbit/s.
+        public static func replay(delay: Duration) -> Limits {
+            let duration = max(delay * 3 + .seconds(15), .seconds(60))
+            let bytes = max(standard.maxBytes, Int(duration.seconds * 1_250_000))
+            return Limits(maxBytes: bytes, maxDuration: duration)
+        }
+
         /// Smaller limits after a memory warning that still hold `minimumDuration` at the stream's
         /// current bit rate (with some headroom), so the longest delay keeps working.
         public func reducedForMemoryWarning(statistics: Statistics, minimumDuration: Duration) -> Limits {
