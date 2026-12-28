@@ -162,4 +162,31 @@ struct RingBufferTests {
         generator.skip(20)
         #expect(buffer.append(generator.next(), arrival: .seconds(3)) == .stored(index: 40))
     }
+
+    @Test func memoryWarningKeepsTheLongestDelay() {
+        let limits = RingBuffer.Limits.standard
+        var stats = RingBuffer.Statistics()
+        stats.byteCount = 180_000_000
+        stats.span = .seconds(180) // 1 MB/s, i.e. 8 Mbit/s
+        let once = limits.reducedForMemoryWarning(statistics: stats, minimumDuration: .seconds(135))
+        let twice = once.reducedForMemoryWarning(statistics: stats, minimumDuration: .seconds(135))
+        let often = (0..<10).reduce(limits) { current, _ in
+            current.reducedForMemoryWarning(statistics: stats, minimumDuration: .seconds(135))
+        }
+        for reduced in [once, twice, often] {
+            #expect(reduced.maxDuration >= .seconds(135))
+            // Room for 135 s at the measured rate.
+            #expect(reduced.maxBytes >= 135 * 1_000_000)
+        }
+        #expect(once.maxBytes < limits.maxBytes)
+    }
+
+    @Test func memoryWarningUsesAHigherMeasuredRate() {
+        var stats = RingBuffer.Statistics()
+        stats.byteCount = 120 * 2_000_000 // 16 Mbit/s for 120 s
+        stats.span = .seconds(120)
+        let reduced = RingBuffer.Limits(maxBytes: 512 * 1024 * 1024, maxDuration: .seconds(180))
+            .reducedForMemoryWarning(statistics: stats, minimumDuration: .seconds(135))
+        #expect(reduced.maxBytes >= 135 * 2_000_000)
+    }
 }

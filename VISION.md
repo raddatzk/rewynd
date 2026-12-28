@@ -24,8 +24,9 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 
 ## Flow
 
-1. On the iPad, choose "Monitor". It shows a QR code.
-2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own. Cameras the monitor already knows connect automatically, without scanning.
+1. On the iPad, choose "Monitor". It shows its name, its colour and a QR code.
+2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own.
+   A camera that was paired before lists the monitor by name and colour. Tapping it makes that monitor light up in its colour; the camera only connects after the user confirms it is the right one. With several monitors set up side by side, nothing connects to the wrong one by itself.
 3. The monitor shows the picture, initially live so the camera can be aligned.
 4. Set a delay, or later view a time range as a loop.
 5. With additional cameras a tile view appears. Tapping a tile opens it full screen.
@@ -36,10 +37,10 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 |---|---|
 | Live | Picture as direct as possible, for alignment |
 | Delayed | Runs permanently offset by X seconds |
-| Loop | The last X seconds are frozen and repeated as often as desired |
+| Loop | X seconds are frozen and repeated as often as desired: from Delayed the X seconds up to the picture being shown, from Live the last X seconds |
 
 - Delay and loop length: 5 to 120 seconds, default 20.
-- In loop mode: pause, scrubbing, single frame forward/back, 0.25x and 0.5x.
+- In loop mode: pause, scrubbing, single frame forward/back, 0.25x, 0.5x, 1x and 2x.
 - Leaving the loop returns to the previous mode.
 - Tiles: 1 to 4 cameras, layout adapts to the count.
 

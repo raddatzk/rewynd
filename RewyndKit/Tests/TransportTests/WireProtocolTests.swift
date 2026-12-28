@@ -9,8 +9,10 @@ struct WireProtocolTests {
                                      parameterSets: [Data([0x40, 0x01]), Data([0x42, 0x01, 0x01]), Data([0x44])])
 
     static let messages: [WireMessage] = [
-        .hello(Hello(role: .camera, deviceName: "Kevins iPhone ✓")),
-        .hello(Hello(role: .monitor, deviceName: "")),
+        .hello(Hello(role: .camera, deviceID: "8F3A-camera", deviceName: "Kevins iPhone ✓", wantsPairing: true)),
+        .hello(Hello(role: .monitor, deviceID: "", deviceName: "")),
+        .hello(Hello(role: .camera, deviceID: "c", deviceName: "n", identifyOnly: true)),
+        .paired(cameraID: "9C1E-assigned", key: Data((0..<32).map { UInt8($0) })),
         .format(format),
         .frame(WireFrame(sequence: 123_456_789_012, presentationTime: -5, isKeyframe: true, rotation: 270,
                          formatID: 7, data: Data((0..<5000).map { UInt8($0 % 251) }))),
@@ -120,5 +122,28 @@ struct SendPacerTests {
         #expect(pacer.decide(isKeyframe: true, pendingBytes: 100) == .send)
         #expect(!pacer.isDropping)
         #expect(pacer.decide(isKeyframe: false, pendingBytes: 100) == .send)
+    }
+}
+
+@Suite("Pairing code")
+struct PairingCodeTests {
+    @Test func roundTripsThroughText() throws {
+        let code = PairingCode(monitorID: "3C1B9E2A-5D3F-4E7A-9F11-2B8C7D6E5F40", monitorName: "Kevins iPad: Halle 2",
+                               key: PairingKeys.random())
+        let parsed = try #require(PairingCode(text: code.text))
+        #expect(parsed == code)
+        #expect(PairingCode(text: "  " + code.text + "\n") == code)
+    }
+
+    @Test func rejectsForeignOrBrokenCodes() {
+        #expect(PairingCode(text: "https://example.com") == nil)
+        #expect(PairingCode(text: "rewynd:1:abc") == nil)
+        #expect(PairingCode(text: "rewynd:1:abc:AAAA:name") == nil) // key too short
+        #expect(PairingCode(text: "rewynd:2:abc:\(Data(count: 32).base64URLEncoded()):x") == nil)
+    }
+
+    @Test func keysAreRandom() {
+        #expect(PairingKeys.random() != PairingKeys.random())
+        #expect(PairingKeys.random().count == 32)
     }
 }

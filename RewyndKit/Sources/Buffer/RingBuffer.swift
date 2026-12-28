@@ -23,6 +23,18 @@ public struct RingBuffer: Sendable {
 
         /// 3 minutes. At 8 Mbit/s that is about 180 MB; the byte limit leaves room for peaks.
         public static let standard = Limits(maxBytes: 256 * 1024 * 1024, maxDuration: .seconds(180))
+
+        /// Smaller limits after a memory warning that still hold `minimumDuration` at the stream's
+        /// current bit rate (with some headroom), so the longest delay keeps working.
+        public func reducedForMemoryWarning(statistics: Statistics, minimumDuration: Duration) -> Limits {
+            let assumedBytesPerSecond = 1_000_000.0 // 8 Mbit/s, the target bit rate
+            let measured = statistics.span > .seconds(5) ? Double(statistics.byteCount) / statistics.span.seconds : 0
+            let bytesPerSecond = max(measured, assumedBytesPerSecond)
+            let needed = Int(bytesPerSecond * minimumDuration.seconds * 1.25)
+            let bytes = min(maxBytes, max(maxBytes / 2, needed))
+            let duration = min(maxDuration, max(maxDuration / 2, minimumDuration))
+            return Limits(maxBytes: bytes, maxDuration: duration)
+        }
     }
 
     public enum AppendResult: Equatable, Sendable {

@@ -5,11 +5,17 @@ import Synchronization
 /// A monitor found via Bonjour.
 public struct DiscoveredMonitor: Hashable, Identifiable, Sendable {
     public var name: String
+    /// From the Bonjour TXT record; nil for monitors that do not advertise one.
+    public var monitorID: String?
+    /// Palette index from the TXT record.
+    public var color: Int?
     public var endpoint: NWEndpoint
     public var id: NWEndpoint { endpoint }
 
-    public init(name: String, endpoint: NWEndpoint) {
+    public init(name: String, monitorID: String?, color: Int? = nil, endpoint: NWEndpoint) {
         self.name = name
+        self.monitorID = monitorID
+        self.color = color
         self.endpoint = endpoint
     }
 }
@@ -26,7 +32,8 @@ public final class MonitorBrowser: Sendable {
     private let queue = DispatchQueue(label: "rewynd.browser")
 
     public init() {
-        browser = NWBrowser(for: .bonjour(type: RewyndNetwork.serviceType, domain: nil), using: RewyndNetwork.parameters())
+        browser = NWBrowser(for: .bonjourWithTXTRecord(type: RewyndNetwork.serviceType, domain: nil),
+                            using: RewyndNetwork.parameters())
     }
 
     public func start(handler: @escaping @Sendable (Event) -> Void) {
@@ -43,7 +50,13 @@ public final class MonitorBrowser: Sendable {
         browser.browseResultsChangedHandler = { results, _ in
             let monitors = results.compactMap { result -> DiscoveredMonitor? in
                 guard case .service(let name, _, _, _) = result.endpoint else { return nil }
-                return DiscoveredMonitor(name: name, endpoint: result.endpoint)
+                var monitorID: String?
+                var color: Int?
+                if case .bonjour(let txt) = result.metadata {
+                    monitorID = txt[RewyndNetwork.monitorIDKey]
+                    color = txt[RewyndNetwork.colorKey].flatMap(Int.init)
+                }
+                return DiscoveredMonitor(name: name, monitorID: monitorID, color: color, endpoint: result.endpoint)
             }
             handler(.monitors(monitors.sorted { $0.name < $1.name }))
         }
@@ -55,7 +68,25 @@ public final class MonitorBrowser: Sendable {
     }
 }
 
+/// How a monitor presents itself in Bonjour.
+public struct MonitorAdvertisement: Hashable, Sendable {
+    /// Bonjour service name, chosen by the user (e.g. "Halle links").
+    public var name: String
+    public var monitorID: String
+    /// Index into the app's palette, so camera and monitor show the same colour.
+    public var color: Int
+
+    public init(name: String, monitorID: String, color: Int) {
+        self.name = name
+        self.monitorID = monitorID
+        self.color = color
+    }
+}
+
 /// Monitor side: advertises the monitor and accepts camera connections.
+///
+/// The accepted keys and the advertisement are fixed per `NWListener`, so a change means a new
+/// listener on the same port. Connections that were already accepted keep running.
 public final class MonitorListener: Sendable {
     public enum Event: Sendable {
         case ready(port: UInt16)
@@ -63,35 +94,153 @@ public final class MonitorListener: Sendable {
         case failed(String)
     }
 
-    private let listener: NWListener
-    private let queue = DispatchQueue(label: "rewynd.listener")
+    private struct State {
+        var listener: NWListener?
+        var handler: (@Sendable (Event) -> Void)?
+        var port: NWEndpoint.Port
+        var keys: [(key: Data, identity: String)] = []
+        var advertisement: MonitorAdvertisement?
+        /// Counts changes to keys and advertisement, so a restart notices it started with old ones.
+        var configVersion = 0
+        /// A replacement listener is on its way; further changes are picked up by it.
+        var restartPending = false
+        var stopped = false
+    }
 
-    /// - Parameter serviceName: Bonjour name, usually the device name. Nil to skip advertising (tests).
-    public init(serviceName: String?, port: NWEndpoint.Port = .any) throws {
-        listener = try NWListener(using: RewyndNetwork.parameters(), on: port)
-        if let serviceName {
-            listener.service = NWListener.Service(name: serviceName, type: RewyndNetwork.serviceType)
+    private let queue = DispatchQueue(label: "rewynd.listener")
+    private let state: Mutex<State>
+    private let handshakeTimeout: Duration
+
+    /// - Parameters:
+    ///   - advertisement: Nil to skip Bonjour (tests that connect by address).
+    ///   - handshakeTimeout: For accepted connections. Short, so silent peers cannot hold slots for long.
+    public init(advertisement: MonitorAdvertisement?, port: NWEndpoint.Port = .any,
+                handshakeTimeout: Duration = .seconds(5)) {
+        self.handshakeTimeout = handshakeTimeout
+        var initial = State(port: port)
+        initial.advertisement = advertisement
+        state = Mutex(initial)
+    }
+
+    public func start(keys: [(key: Data, identity: String)], handler: @escaping @Sendable (Event) -> Void) throws {
+        state.withLock {
+            $0.handler = handler
+            $0.keys = keys
+        }
+        try startListener(attempt: 0)
+    }
+
+    /// Accept a new set of keys from now on.
+    public func update(keys: [(key: Data, identity: String)]) {
+        state.withLock {
+            $0.keys = keys
+            $0.configVersion += 1
+        }
+        replaceListener()
+    }
+
+    /// Advertise a new name or colour.
+    public func update(advertisement: MonitorAdvertisement) {
+        state.withLock {
+            $0.advertisement = advertisement
+            $0.configVersion += 1
+        }
+        replaceListener()
+    }
+
+    public func stop() {
+        let listener = state.withLock { state -> NWListener? in
+            state.stopped = true
+            defer { state.listener = nil }
+            return state.listener
+        }
+        listener?.cancel()
+    }
+
+    private func replaceListener() {
+        let (shouldRestart, old) = state.withLock { state -> (Bool, NWListener?) in
+            // A restart already on its way picks up the newest keys and advertisement.
+            guard !state.restartPending, !state.stopped else { return (false, nil) }
+            state.restartPending = true
+            return (true, state.listener)
+        }
+        guard shouldRestart else { return }
+        guard let old else {
+            queue.async { self.restart(attempt: 0) }
+            return
+        }
+        // The port is only free once the old listener is fully cancelled.
+        old.newConnectionHandler = nil
+        old.stateUpdateHandler = { [weak self] newState in
+            guard let self, case .cancelled = newState else { return }
+            self.queue.async { self.restart(attempt: 0) }
+        }
+        old.cancel()
+    }
+
+    private func restart(attempt: Int) {
+        do {
+            try startListener(attempt: attempt)
+        } catch {
+            let handler = state.withLock { state in
+                state.restartPending = false
+                state.listener = nil
+                return state.handler
+            }
+            handler?(.failed(error.localizedDescription))
         }
     }
 
-    public func start(handler: @escaping @Sendable (Event) -> Void) {
-        listener.stateUpdateHandler = { [listener] state in
-            switch state {
+    private func startListener(attempt: Int) throws {
+        let (port, keys, advertisement, version) = state.withLock { state in
+            (state.port, state.keys, state.advertisement, state.configVersion)
+        }
+        let listener = try NWListener(using: RewyndNetwork.parameters(keys: keys), on: port)
+        if let advertisement {
+            var txt = NWTXTRecord()
+            txt[RewyndNetwork.monitorIDKey] = advertisement.monitorID
+            txt[RewyndNetwork.colorKey] = String(advertisement.color)
+            listener.service = NWListener.Service(name: advertisement.name, type: RewyndNetwork.serviceType, txtRecord: txt)
+        }
+        listener.stateUpdateHandler = { [weak self, weak listener] newState in
+            guard let self, let listener else { return }
+            let handler = self.state.withLock { $0.handler }
+            switch newState {
             case .ready:
-                handler(.ready(port: listener.port?.rawValue ?? 0))
+                let port = listener.port ?? .any
+                // Keep the port so a replacement listener can take it over.
+                self.state.withLock { $0.port = port }
+                handler?(.ready(port: port.rawValue))
+            case .failed(.posix(.EADDRINUSE)) where attempt < 20:
+                // The old socket is not released yet. Changes meanwhile wait for this retry.
+                self.state.withLock { $0.restartPending = true }
+                listener.stateUpdateHandler = nil
+                listener.cancel()
+                self.queue.asyncAfter(deadline: .now() + .milliseconds(100)) {
+                    self.restart(attempt: attempt + 1)
+                }
             case .failed(let error):
-                handler(.failed(error.localizedDescription))
+                handler?(.failed(error.localizedDescription))
             default:
                 break
             }
         }
-        listener.newConnectionHandler = { connection in
-            handler(.connection(MessageConnection(connection: connection)))
+        listener.newConnectionHandler = { [weak self] connection in
+            let handler = self?.state.withLock { $0.handler }
+            handler?(.connection(MessageConnection(connection: connection, handshakeTimeout: self?.handshakeTimeout ?? .seconds(5))))
         }
+        let (stopped, outdated) = state.withLock { state -> (Bool, Bool) in
+            guard !state.stopped else { return (true, false) }
+            // Stored and released in one step, so no change can slip in between.
+            state.listener = listener
+            state.restartPending = false
+            return (false, state.configVersion != version)
+        }
+        if stopped { return }
         listener.start(queue: queue)
-    }
-
-    public func stop() {
-        listener.cancel()
+        if outdated {
+            // Keys or name changed while this listener was being created.
+            replaceListener()
+        }
     }
 }

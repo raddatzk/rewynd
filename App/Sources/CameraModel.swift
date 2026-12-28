@@ -1,6 +1,7 @@
 import Capture
 import Foundation
 import Media
+import Network
 import Observation
 import Synchronization
 import Transport
@@ -16,31 +17,56 @@ final class LinkSlot: Sendable {
     }
 }
 
-/// Camera role: captures, encodes and streams to one monitor.
+/// Camera role: pairs with a monitor, captures, encodes and streams to it.
 @MainActor
 @Observable
 final class CameraModel {
     enum LinkState: Equatable {
         case idle
+        /// A code was scanned; waiting for that monitor to show up in Bonjour.
+        case searching(String)
         case connecting(String)
         case connected(String)
         case reconnecting(String, reason: String?)
     }
 
     private(set) var monitors: [DiscoveredMonitor] = []
+    private(set) var knownMonitorIDs: Set<String> = []
     private(set) var linkState: LinkState = .idle
     private(set) var browseError: String?
     private(set) var captureMessage: String?
+    /// Shown when pairing failed or the monitor no longer knows us.
+    private(set) var pairingMessage: String?
     private(set) var statistics = CameraLink.Statistics()
     private(set) var capture: CameraCapture?
     let usesTestSource: Bool
 
+    /// A paired monitor the user tapped; connecting waits for their confirmation.
+    struct Confirmation: Identifiable, Equatable {
+        enum Identify: Equatable { case lighting, identified, noAnswer }
+        var monitor: DiscoveredMonitor
+        var identify: Identify
+        var id: String { monitor.monitorID ?? monitor.name }
+    }
+
+    var confirmation: Confirmation? {
+        didSet { updateScanning() }
+    }
+
     @ObservationIgnored private let slot = LinkSlot()
     @ObservationIgnored private let encoder: HEVCEncoder
+    @ObservationIgnored private let store: any PairingStore = KeychainPairingStore()
+    @ObservationIgnored private let cameraID = DeviceIdentity.id()
     @ObservationIgnored private var synthetic: SyntheticVideoSource?
     @ObservationIgnored private var browser: MonitorBrowser?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
     @ObservationIgnored private let deviceName = UIDevice.current.name
+    /// A scanned code whose monitor has not been found yet.
+    @ObservationIgnored private var pendingCode: PairingCode?
+    /// The scanner reports a code with nearly every frame; this lets only the first one through.
+    @ObservationIgnored private var scanFilter = ScannedCodeFilter()
+    /// Identifies the current link, so events from a stopped one are ignored.
+    @ObservationIgnored private var linkToken = UUID()
 
     init() {
         #if targetEnvironment(simulator)
@@ -52,6 +78,12 @@ final class CameraModel {
         encoder = HEVCEncoder { sample in
             slot.link?.send(sample)
         }
+        refreshKnownMonitors()
+    }
+
+    var isLinked: Bool {
+        if case .idle = linkState { return false }
+        return true
     }
 
     func start() async {
@@ -67,32 +99,178 @@ final class CameraModel {
     }
 
     func stop() {
-        disconnect()
+        endLink()
         browser?.stop()
         browser = nil
+        capture?.stopScanningCodes()
         capture?.stop()
         synthetic?.stop()
         statisticsTask?.cancel()
         encoder.invalidate()
     }
 
-    func connect(to monitor: DiscoveredMonitor) {
-        disconnect()
-        let link = CameraLink(monitor: monitor, deviceName: deviceName) { [weak self] event in
-            Task { @MainActor in self?.handle(event, monitor: monitor) }
+    /// Text typed in by the user.
+    func submit(code text: String) {
+        // A new code may replace a link that is not streaming (e.g. a monitor that no longer answers).
+        if case .connected = linkState { return }
+        guard let code = PairingCode(text: text) else {
+            pairingMessage = "Das ist kein Rewynd-Code."
+            return
         }
-        slot.link = link
-        linkState = .connecting(monitor.name)
-        link.start()
+        startPairing(with: code)
+    }
+
+    /// A code from the camera image. Only counts while nothing else is going on.
+    private func scanned(_ text: String) {
+        let idle = linkState == .idle && confirmation == nil
+        guard let code = scanFilter.accept(text, isIdle: idle) else { return }
+        startPairing(with: code)
+    }
+
+    private func startPairing(with code: PairingCode) {
+        pairingMessage = nil
+        confirmation = nil
+        endLink()
+        pendingCode = code
+        linkState = .searching(code.monitorName)
+        updateScanning()
+        connectIfPossible()
+    }
+
+    /// Tapping a monitor in the list. A paired one lights up and the user confirms; others need the QR code.
+    func select(_ monitor: DiscoveredMonitor) {
+        guard knownMonitor(for: monitor) != nil else {
+            pairingMessage = "Diese Kamera ist mit \(monitor.name) noch nicht gekoppelt. QR-Code auf dem Monitor scannen."
+            return
+        }
+        pairingMessage = nil
+        confirmation = Confirmation(monitor: monitor, identify: .lighting)
+        identify(monitor)
+    }
+
+    /// Lights the monitor in the confirmation up (again).
+    func identifyAgain() {
+        guard let monitor = confirmation?.monitor else { return }
+        confirmation?.identify = .lighting
+        identify(monitor)
+    }
+
+    func confirmConnect() {
+        guard let chosen = confirmation?.monitor else { return }
+        // Use the newest address in case the monitor was renamed meanwhile.
+        let monitor = monitors.first { $0.monitorID != nil && $0.monitorID == chosen.monitorID } ?? chosen
+        guard let known = knownMonitor(for: monitor) else { return }
+        confirmation = nil
+        connect(to: monitor, credential: .known(known))
+    }
+
+    func cancelConfirmation() {
+        confirmation = nil
     }
 
     func disconnect() {
-        slot.link?.stop()
-        slot.link = nil
-        linkState = .idle
+        pendingCode = nil
+        scanFilter.reset()
+        endLink()
+    }
+
+    private func knownMonitor(for monitor: DiscoveredMonitor) -> KnownMonitor? {
+        guard let id = monitor.monitorID else { return nil }
+        return store.knownMonitors().first { $0.monitorID == id }
+    }
+
+    private func identify(_ monitor: DiscoveredMonitor) {
+        guard let known = knownMonitor(for: monitor) else { return }
+        MonitorIdentifier.identify(monitor, with: known, cameraID: cameraID, deviceName: deviceName) { [weak self] result in
+            Task { @MainActor in
+                guard let self, self.confirmation?.monitor == monitor else { return }
+                switch result {
+                case .identified:
+                    self.confirmation?.identify = .identified
+                case .noAnswer:
+                    self.confirmation?.identify = .noAnswer
+                case .rejected:
+                    self.store.forgetMonitor(known.monitorID)
+                    self.refreshKnownMonitors()
+                    self.confirmation = nil
+                    self.pairingMessage = "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen."
+                }
+            }
+        }
+    }
+
+    func cancelSearch() {
+        pendingCode = nil
+        scanFilter.reset()
+        if case .searching = linkState { linkState = .idle }
+        updateScanning()
     }
 
     // MARK: Internals
+
+    private func connect(to monitor: DiscoveredMonitor, credential: CameraLink.Credential) {
+        endLink()
+        pairingMessage = nil
+        let token = UUID()
+        let link = CameraLink(monitor: monitor, credential: credential, cameraID: cameraID, deviceName: deviceName,
+                              store: store) { [weak self] event in
+            Task { @MainActor in
+                // Events of a link that was replaced meanwhile must not touch the new one.
+                guard let self, self.linkToken == token else { return }
+                self.handle(event, monitor: monitor)
+            }
+        }
+        linkToken = token
+        slot.link = link
+        linkState = .connecting(monitor.name)
+        link.start()
+        updateScanning()
+    }
+
+    private func endLink() {
+        slot.link?.stop()
+        slot.link = nil
+        linkToken = UUID()
+        linkState = .idle
+        updateScanning()
+    }
+
+    /// Connects to a scanned monitor once it shows up. Paired monitors are never connected
+    /// without the user's confirmation, since several monitors may be set up side by side.
+    private func connectIfPossible() {
+        guard slot.link == nil, let code = pendingCode,
+              let monitor = monitors.first(where: { $0.monitorID == code.monitorID }) else { return }
+        pendingCode = nil
+        connect(to: monitor, credential: .pairing(code))
+    }
+
+    /// A renamed monitor shows up under a new Bonjour name: keep the link and the confirmation on it.
+    private func followRenamedMonitors() {
+        if let link = slot.link, let id = link.monitor.monitorID,
+           let current = monitors.first(where: { $0.monitorID == id }) {
+            link.update(monitor: current)
+        }
+        if let id = confirmation?.monitor.monitorID, let current = monitors.first(where: { $0.monitorID == id }),
+           current != confirmation?.monitor {
+            confirmation?.monitor = current
+        }
+    }
+
+    private func refreshKnownMonitors() {
+        knownMonitorIDs = Set(store.knownMonitors().map(\.monitorID))
+    }
+
+    /// The scanner only runs while nothing else is going on: no link, no search, no confirmation.
+    private func updateScanning() {
+        guard let capture else { return }
+        if linkState == .idle && confirmation == nil {
+            capture.startScanningCodes { [weak self] text in
+                Task { @MainActor in self?.scanned(text) }
+            }
+        } else {
+            capture.stopScanningCodes()
+        }
+    }
 
     private func startBrowsing() {
         let browser = MonitorBrowser()
@@ -104,6 +282,8 @@ final class CameraModel {
                 case .monitors(let monitors):
                     self.monitors = monitors
                     self.browseError = nil
+                    self.followRenamedMonitors()
+                    self.connectIfPossible()
                 case .failed(let reason):
                     self.browseError = reason
                 }
@@ -138,13 +318,14 @@ final class CameraModel {
             try capture.configure()
             self.capture = capture
             capture.start()
+            updateScanning()
         } catch {
             captureMessage = error.localizedDescription
         }
     }
 
     private func handle(_ event: CameraLink.Event, monitor: DiscoveredMonitor) {
-        guard slot.link?.monitor == monitor else { return }
+        let monitor = slot.link?.monitor ?? monitor
         switch event {
         case .connecting:
             if case .connected = linkState {
@@ -156,8 +337,30 @@ final class CameraModel {
             }
         case .connected(let name):
             linkState = .connected(name)
+            pairingMessage = nil
+            updateScanning()
+        case .paired:
+            refreshKnownMonitors()
+        case .rejected:
+            let wasKnown: Bool
+            switch slot.link?.credential {
+            case .known: wasKnown = true
+            case .pairing(let code):
+                wasKnown = false
+                // An expired or used code stays in view: don't try it again and again.
+                scanFilter.refuse(code)
+            case nil: wasKnown = false
+            }
+            pairingMessage = wasKnown
+                ? "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen."
+                : "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen."
+            refreshKnownMonitors()
+            endLink()
+        case .notAnswering:
+            pairingMessage = "\(monitor.name) antwortet nicht. Falls der Monitor diese Kamera vergessen hat, bitte den QR-Code neu scannen."
         case .disconnected(let reason):
             linkState = .reconnecting(monitor.name, reason: reason)
+            updateScanning()
         case .keyframeNeeded:
             encoder.requestKeyframe()
         }

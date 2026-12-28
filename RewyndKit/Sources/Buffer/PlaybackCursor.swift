@@ -25,6 +25,8 @@ public enum PlaybackStatus: Hashable, Sendable {
     case playing(lag: Duration)
     /// No frame for the current position: the camera was not sending at that time.
     case stalled(lag: Duration)
+    /// Playing a loop clip.
+    case looping(LoopState)
 }
 
 /// The renderer's work for one tick.
@@ -77,24 +79,8 @@ public struct PlaybackCursor: Sendable {
             staleness = position - buffer[index].playoutTime
         }
 
-        var flush = false
-        var frames: [ScheduledFrame] = []
-        if let current = currentIndex, buffer.contains(current) || current == buffer.firstIndex - 1,
-           current <= target, target - current <= Self.maximumCatchUp {
-            // Continue from where we are.
-            if current < target {
-                for index in (current + 1)...target {
-                    frames.append(ScheduledFrame(index: index, frame: buffer[index], display: true))
-                }
-            }
-        } else {
-            // Seek: start at the keyframe before the target, decode silently up to it.
-            flush = true
-            let keyframe = buffer.keyframeIndex(atOrBefore: target)
-            for index in keyframe...target {
-                frames.append(ScheduledFrame(index: index, frame: buffer[index], display: index == target))
-            }
-        }
+        let (flush, frames) = FrameScheduling.schedule(from: currentIndex, to: target, in: buffer,
+                                                       maximumCatchUp: Self.maximumCatchUp)
         currentIndex = target
 
         let lag = now - buffer[target].arrival

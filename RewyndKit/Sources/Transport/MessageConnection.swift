@@ -7,8 +7,36 @@ import Synchronization
 public enum RewyndNetwork {
     /// Must match `NSBonjourServices` in Info.plist.
     public static let serviceType = "_rewynd._tcp"
+    /// TXT record key carrying the monitor's ID.
+    static let monitorIDKey = "id"
+    /// TXT record key carrying the monitor's colour.
+    static let colorKey = "c"
 
+    /// TLS 1.2 with pre-shared keys. A listener may hold several keys, a client offers one.
+    public static func parameters(keys: [(key: Data, identity: String)]) -> NWParameters {
+        let tls = NWProtocolTLS.Options()
+        let options = tls.securityProtocolOptions
+        for (key, identity) in keys {
+            sec_protocol_options_add_pre_shared_key(options, dispatchData(key) as __DispatchData,
+                                                    dispatchData(Data(identity.utf8)) as __DispatchData)
+        }
+        // PSK cipher suites exist only up to TLS 1.2 in Network.framework.
+        sec_protocol_options_append_tls_ciphersuite(options, tls_ciphersuite_t(rawValue: UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256))!)
+        sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
+        sec_protocol_options_set_max_tls_protocol_version(options, .TLSv12)
+        return parameters(tls: tls)
+    }
+
+    private static func dispatchData(_ data: Data) -> DispatchData {
+        data.withUnsafeBytes { DispatchData(bytes: $0) }
+    }
+
+    /// Without encryption. Only for tests of the plain protocol.
     public static func parameters() -> NWParameters {
+        parameters(tls: nil)
+    }
+
+    private static func parameters(tls: NWProtocolTLS.Options?) -> NWParameters {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.enableKeepalive = true
@@ -16,7 +44,7 @@ public enum RewyndNetwork {
         tcp.keepaliveInterval = 1
         tcp.keepaliveCount = 3
         tcp.connectionTimeout = 5
-        let parameters = NWParameters(tls: nil, tcp: tcp)
+        let parameters = NWParameters(tls: tls, tcp: tcp)
         // Allows Wi-Fi peer-to-peer (AWDL), so it works without a router.
         parameters.includePeerToPeer = true
         parameters.serviceClass = .interactiveVideo
@@ -34,6 +62,13 @@ public final class MessageConnection: Sendable {
         /// No route right now; Network.framework keeps trying.
         case waiting(String)
         case message(WireMessage, arrival: Timestamp)
+        /// The TLS handshake failed: unknown or wrong key. Followed by `.closed`.
+        case authenticationFailed
+        /// Not ready within the handshake timeout. Followed by `.closed`.
+        ///
+        /// Over a Bonjour service endpoint a rejected key never surfaces as an error: the connection
+        /// just stays in `preparing`. So this can mean a wrong key or an unreachable peer.
+        case handshakeTimedOut
         /// The connection is gone. `reason` is nil when it was closed on purpose.
         case closed(reason: String?)
     }
@@ -47,11 +82,13 @@ public final class MessageConnection: Sendable {
         var lastReceived: Timestamp
         var closed = false
         var timerResumed = false
+        var isReady = false
     }
 
     /// Without any data for this long, the peer counts as gone. Both sides send heartbeats.
     public static let idleTimeout: Duration = .seconds(4)
     public static let heartbeatInterval: Duration = .seconds(1)
+    public static let defaultHandshakeTimeout: Duration = .seconds(10)
 
     public let endpoint: NWEndpoint
     private let connection: NWConnection
@@ -59,10 +96,13 @@ public final class MessageConnection: Sendable {
     private let clock: any MonotonicClock
     private let state: Mutex<State>
     private let timer: DispatchSourceTimer
+    private let handshakeTimeout: Duration
 
     /// Wraps an incoming connection from a listener.
-    public init(connection: NWConnection, clock: any MonotonicClock = SystemClock()) {
+    public init(connection: NWConnection, handshakeTimeout: Duration = defaultHandshakeTimeout,
+                clock: any MonotonicClock = SystemClock()) {
         self.connection = connection
+        self.handshakeTimeout = handshakeTimeout
         self.endpoint = connection.endpoint
         self.clock = clock
         self.queue = DispatchQueue(label: "rewynd.connection", qos: .userInteractive)
@@ -70,9 +110,10 @@ public final class MessageConnection: Sendable {
         self.timer = DispatchSource.makeTimerSource(queue: queue)
     }
 
-    /// Opens a connection to a discovered monitor.
-    public convenience init(to endpoint: NWEndpoint, clock: any MonotonicClock = SystemClock()) {
-        self.init(connection: NWConnection(to: endpoint, using: RewyndNetwork.parameters()), clock: clock)
+    /// Opens a connection to a monitor.
+    public convenience init(to endpoint: NWEndpoint, parameters: NWParameters,
+                            handshakeTimeout: Duration = defaultHandshakeTimeout, clock: any MonotonicClock = SystemClock()) {
+        self.init(connection: NWConnection(to: endpoint, using: parameters), handshakeTimeout: handshakeTimeout, clock: clock)
     }
 
     /// Starts the connection. `handler` receives all events.
@@ -85,6 +126,11 @@ public final class MessageConnection: Sendable {
             self?.handle(newState)
         }
         connection.start(queue: queue)
+        queue.asyncAfter(deadline: .now() + .milliseconds(Int(handshakeTimeout.nanoseconds / 1_000_000))) { [weak self] in
+            guard let self, !self.state.withLock({ $0.isReady || $0.closed }) else { return }
+            self.deliver(.handshakeTimedOut)
+            self.close(reason: "No handshake within \(Int(self.handshakeTimeout.seconds)) s")
+        }
     }
 
     /// Bytes handed to the network that have not been sent yet.
@@ -115,12 +161,22 @@ public final class MessageConnection: Sendable {
     private func handle(_ newState: NWConnection.State) {
         switch newState {
         case .ready:
+            state.withLock { $0.isReady = true }
             deliver(.ready)
             startHeartbeat()
             receive()
         case .waiting(let error):
-            deliver(.waiting(error.localizedDescription))
+            if case .tls = error, !state.withLock({ $0.isReady }) {
+                deliver(.authenticationFailed)
+                close(reason: error.localizedDescription)
+            } else {
+                deliver(.waiting(error.localizedDescription))
+            }
         case .failed(let error):
+            // Only a failed handshake says the key was refused; a TLS error later is just a broken connection.
+            if case .tls = error, !state.withLock({ $0.isReady }) {
+                deliver(.authenticationFailed)
+            }
             close(reason: error.localizedDescription)
         case .cancelled:
             close(reason: nil)

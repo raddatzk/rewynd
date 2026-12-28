@@ -116,7 +116,9 @@ public final class VideoPlayer: @unchecked Sendable {
 
     private func publishReport(now: Timestamp) {
         let changedKind = lastReported.map { !Self.sameKind($0, report) } ?? true
-        guard changedKind || now - lastReportTime >= .milliseconds(250) else { return }
+        // A loop's position drives a slider, which needs more frequent updates.
+        let interval: Duration = if case .looping = report.status { .milliseconds(50) } else { .milliseconds(250) }
+        guard changedKind || now - lastReportTime >= interval else { return }
         lastReported = report
         lastReportTime = now
         reportSink.send(report)
@@ -125,7 +127,8 @@ public final class VideoPlayer: @unchecked Sendable {
     private static func sameKind(_ a: Report, _ b: Report) -> Bool {
         guard a.rotation == b.rotation else { return false }
         switch (a.status, b.status) {
-        case (.noSignal, .noSignal), (.filling, .filling), (.playing, .playing), (.stalled, .stalled): return true
+        case (.noSignal, .noSignal), (.filling, .filling), (.playing, .playing), (.stalled, .stalled), (.looping, .looping):
+            return true
         default: return false
         }
     }

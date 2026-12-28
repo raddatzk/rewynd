@@ -37,6 +37,8 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
     private let sessionQueue = DispatchQueue(label: "rewynd.capture.session")
     private let outputQueue = DispatchQueue(label: "rewynd.capture.output", qos: .userInteractive)
     private let output = AVCaptureVideoDataOutput()
+    private let metadataOutput = AVCaptureMetadataOutput()
+    private let codeHandler = Mutex<CodeHandlerBox?>(nil)
     private let rotation = Atomic<UInt16>(90)
     private let frameHandler: @Sendable (CapturedFrame) -> Void
     private let eventHandler: @Sendable (Event) -> Void
@@ -92,6 +94,10 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(0) {
             connection.videoRotationAngle = 0
         }
+        if session.canAddOutput(metadataOutput) {
+            session.addOutput(metadataOutput)
+            metadataOutput.setMetadataObjectsDelegate(self, queue: .main)
+        }
 
         try device.lockForConfiguration()
         let frameDuration = CMTime(value: 1, timescale: framesPerSecond)
@@ -111,6 +117,22 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
             self?.rotation.store(Self.degrees(coordinator.videoRotationAngleForHorizonLevelCapture), ordering: .relaxed)
         }
         observeInterruptions()
+    }
+
+    /// Reports QR codes in the camera image until `stopScanningCodes()`. Called on the main queue.
+    @MainActor
+    public func startScanningCodes(handler: @escaping @Sendable (String) -> Void) {
+        codeHandler.withLock { $0 = CodeHandlerBox(handler: handler) }
+        if metadataOutput.availableMetadataObjectTypes.contains(.qr) {
+            metadataOutput.metadataObjectTypes = [.qr]
+        }
+    }
+
+    /// Code detection costs processing time, so it is off while streaming.
+    @MainActor
+    public func stopScanningCodes() {
+        codeHandler.withLock { $0 = nil }
+        metadataOutput.metadataObjectTypes = []
     }
 
     public func start() {
@@ -177,5 +199,23 @@ extension CameraCapture: AVCaptureVideoDataOutputSampleBufferDelegate {
             rotation: rotation.load(ordering: .relaxed)
         )
         frameHandler(frame)
+    }
+}
+
+/// Holds the callback in a class: a closure stored directly in a `Mutex` grows a thunk per access.
+private final class CodeHandlerBox: Sendable {
+    let handler: @Sendable (String) -> Void
+    init(handler: @escaping @Sendable (String) -> Void) { self.handler = handler }
+}
+
+extension CameraCapture: AVCaptureMetadataOutputObjectsDelegate {
+    public func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject],
+                               from connection: AVCaptureConnection) {
+        guard let box = codeHandler.withLock({ $0 }) else { return }
+        for case let code as AVMetadataMachineReadableCodeObject in metadataObjects {
+            if let text = code.stringValue {
+                box.handler(text)
+            }
+        }
     }
 }

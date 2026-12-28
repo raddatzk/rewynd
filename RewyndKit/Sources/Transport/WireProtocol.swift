@@ -17,8 +17,10 @@ public enum WireMessage: Hashable, Sendable {
     case heartbeat
     /// Monitor asks the camera for a keyframe, e.g. after it had to drop frames.
     case requestKeyframe
+    /// Monitor's answer to a pairing request: the ID it gave this camera and the key it uses from now on.
+    case paired(cameraID: String, key: Data)
 
-    public static let protocolVersion: UInt16 = 1
+    public static let protocolVersion: UInt16 = 2
     /// Upper bound for one message, so a corrupt length cannot allocate gigabytes.
     public static let maximumPayload = 16 * 1024 * 1024
 }
@@ -28,12 +30,23 @@ public struct Hello: Hashable, Sendable {
 
     public var version: UInt16
     public var role: Role
+    /// Stable per installation.
+    public var deviceID: String
     public var deviceName: String
+    /// Camera asks the monitor for a key of its own (after scanning the QR code).
+    public var wantsPairing: Bool
+    /// Camera only asks the monitor to light up, so the user can check it picked the right one.
+    /// The monitor's current camera is not affected.
+    public var identifyOnly: Bool
 
-    public init(version: UInt16 = WireMessage.protocolVersion, role: Role, deviceName: String) {
+    public init(version: UInt16 = WireMessage.protocolVersion, role: Role, deviceID: String, deviceName: String,
+                wantsPairing: Bool = false, identifyOnly: Bool = false) {
         self.version = version
         self.role = role
+        self.deviceID = deviceID
         self.deviceName = deviceName
+        self.wantsPairing = wantsPairing
+        self.identifyOnly = identifyOnly
     }
 }
 
@@ -76,7 +89,7 @@ public enum WireError: Error, Equatable, Sendable {
 // MARK: - Encoding
 
 private enum MessageType: UInt8 {
-    case hello = 1, format = 2, frame = 3, status = 4, heartbeat = 5, requestKeyframe = 6
+    case hello = 1, format = 2, frame = 3, status = 4, heartbeat = 5, requestKeyframe = 6, paired = 7
 }
 
 extension WireMessage {
@@ -91,6 +104,10 @@ extension WireMessage {
             type = .hello
             payload.write(hello.version)
             payload.write(hello.role.rawValue)
+            payload.write(UInt8((hello.wantsPairing ? 1 : 0) | (hello.identifyOnly ? 2 : 0)))
+            let id = Data(hello.deviceID.utf8.prefix(255))
+            payload.write(UInt8(id.count))
+            payload.write(id)
             payload.write(Data(hello.deviceName.utf8))
         case .format(let format):
             type = .format
@@ -119,6 +136,12 @@ extension WireMessage {
             type = .heartbeat
         case .requestKeyframe:
             type = .requestKeyframe
+        case .paired(let cameraID, let key):
+            type = .paired
+            let id = Data(cameraID.utf8.prefix(255))
+            payload.write(UInt8(id.count))
+            payload.write(id)
+            payload.write(key)
         }
         var message = ByteWriter(capacity: Self.headerSize + payload.data.count)
         message.write(type.rawValue)
@@ -135,8 +158,12 @@ extension WireMessage {
             let version: UInt16 = try reader.read()
             let rawRole: UInt8 = try reader.read()
             guard let role = Hello.Role(rawValue: rawRole) else { throw WireError.malformed("role \(rawRole)") }
+            let flags: UInt8 = try reader.read()
+            let idLength: UInt8 = try reader.read()
+            let id = String(decoding: try reader.read(count: Int(idLength)), as: UTF8.self)
             let name = String(decoding: reader.remaining(), as: UTF8.self)
-            return .hello(Hello(version: version, role: role, deviceName: name))
+            return .hello(Hello(version: version, role: role, deviceID: id, deviceName: name,
+                                wantsPairing: flags & 1 == 1, identifyOnly: flags & 2 == 2))
         case .format:
             let codec: UInt32 = try reader.read()
             let id: UInt32 = try reader.read()
@@ -167,6 +194,10 @@ extension WireMessage {
             return .heartbeat
         case .requestKeyframe:
             return .requestKeyframe
+        case .paired:
+            let idLength: UInt8 = try reader.read()
+            let id = String(decoding: try reader.read(count: Int(idLength)), as: UTF8.self)
+            return .paired(cameraID: id, key: reader.remaining())
         }
     }
 }

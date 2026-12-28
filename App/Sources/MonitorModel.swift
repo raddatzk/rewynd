@@ -1,4 +1,5 @@
 import Buffer
+import CoreImage.CIFilterBuiltins
 import Foundation
 import Media
 import Observation
@@ -7,7 +8,7 @@ import Synchronization
 import Transport
 import UIKit
 
-/// Monitor role: receives one camera, buffers it and plays it live or delayed.
+/// Monitor role: pairs cameras, receives one, buffers it and plays it live, delayed or as a loop.
 @MainActor
 @Observable
 final class MonitorModel {
@@ -17,10 +18,20 @@ final class MonitorModel {
         case lost(String, reason: String?)
     }
 
-    /// Fixed in M1; adjustable from M2 on.
-    static let delay: Duration = .seconds(20)
+    /// What the monitor shows when not looping.
+    enum Mode: Hashable {
+        case live
+        case delayed
+    }
 
-    private(set) var serviceName: String
+    static let durationRange = 5...120
+    static let durationStep = 5
+
+    /// Shown on this monitor and on cameras; chosen by the user, since all iPads report "iPad".
+    private(set) var monitorName: String
+    private(set) var monitorColor: Int
+    /// A camera asked this monitor to light up: its name, until the highlight ends.
+    private(set) var identifyingCamera: String?
     private(set) var cameraState: CameraState = .waiting
     private(set) var cameraInterrupted = false
     private(set) var report = VideoPlayer.Report(status: .noSignal, rotation: 0, displayedFrames: 0, rendererFailures: 0)
@@ -31,27 +42,62 @@ final class MonitorModel {
     private(set) var availableMemory = 0
     private(set) var memoryWarnings = 0
     private(set) var listenError: String?
-    var mode: PlaybackMode = .live {
-        didSet { store.mode = mode }
+    private(set) var pairingCode: PairingCode?
+    private(set) var knownCameraCount = 0
+    private(set) var lastPairedCamera: String?
+
+    var mode: Mode = .live {
+        didSet { applyMode() }
     }
+
+    /// Seconds. Shared by all cameras.
+    var delaySeconds: Int = MonitorModel.storedSeconds("delaySeconds") {
+        didSet {
+            UserDefaults.standard.set(delaySeconds, forKey: "delaySeconds")
+            applyMode()
+        }
+    }
+
+    /// Seconds. Shared by all cameras.
+    var loopSeconds: Int = MonitorModel.storedSeconds("loopSeconds") {
+        didSet { UserDefaults.standard.set(loopSeconds, forKey: "loopSeconds") }
+    }
+
+    var delay: Duration { .seconds(delaySeconds) }
+
+    var loopState: LoopState? {
+        if case .looping(let state) = report.status { return state }
+        return nil
+    }
+
+    var isLooping: Bool { loopState != nil }
 
     @ObservationIgnored let store = StreamStore(mode: .live)
     @ObservationIgnored let player: VideoPlayer
+    @ObservationIgnored private let pairingStore: any PairingStore = KeychainPairingStore()
+    @ObservationIgnored private let monitorID = DeviceIdentity.id()
     @ObservationIgnored private var receiver: MonitorReceiver?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
     @ObservationIgnored private var memoryObserver: NSObjectProtocol?
     @ObservationIgnored private var lastDisplayedFrames = 0
     @ObservationIgnored private var lastStoredFrames = 0
+    @ObservationIgnored private var identifyTask: Task<Void, Never>?
 
     init() {
-        serviceName = UIDevice.current.name
+        let id = DeviceIdentity.id()
+        monitorColor = (UserDefaults.standard.object(forKey: "monitorColor") as? Int)
+            .flatMap { MonitorColor.all.indices.contains($0) ? $0 : nil } ?? MonitorColor.defaultIndex(for: id)
+        monitorName = UserDefaults.standard.string(forKey: "monitorName")
+            ?? "Monitor \(MonitorColor.name(MonitorColor.defaultIndex(for: id)))"
         player = VideoPlayer(store: store)
+        knownCameraCount = pairingStore.knownCameras().count
     }
 
     func start() {
         let store = store
         let keyframeRequests = KeyframeRequestThrottle()
-        let receiver = MonitorReceiver(serviceName: serviceName) { [weak self] event in
+        let receiver = MonitorReceiver(name: monitorName, monitorID: monitorID, color: monitorColor,
+                                       store: pairingStore) { [weak self] event in
             switch event {
             case .sample(let sample, let arrival):
                 // Straight into the buffer, on the network queue.
@@ -65,6 +111,7 @@ final class MonitorModel {
             }
         }
         self.receiver = receiver
+        pairingCode = receiver.pairingCode
         do {
             try receiver.start()
         } catch {
@@ -99,13 +146,81 @@ final class MonitorModel {
         store.removeAll()
     }
 
+    /// Renames and recolours the monitor; cameras see it within seconds.
+    func rename(to name: String, color: Int) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newName = trimmed.isEmpty ? monitorName : String(trimmed.prefix(40))
+        guard newName != monitorName || color != monitorColor else { return }
+        monitorName = newName
+        monitorColor = color
+        UserDefaults.standard.set(newName, forKey: "monitorName")
+        UserDefaults.standard.set(color, forKey: "monitorColor")
+        receiver?.rename(to: newName, color: color)
+        pairingCode = receiver?.pairingCode
+    }
+
+    func forgetAllCameras() {
+        receiver?.forgetAllCameras()
+        knownCameraCount = 0
+    }
+
+    /// The QR code to show, sharp at any size.
+    func pairingImage() -> UIImage? {
+        guard let pairingCode else { return nil }
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(pairingCode.text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)),
+              let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
+        return UIImage(cgImage: image)
+    }
+
+    // MARK: Loop
+
+    func startLoop() {
+        store.startLoop(length: .seconds(loopSeconds))
+    }
+
+    func stopLoop() {
+        store.stopLoop()
+    }
+
+    func setLoopPaused(_ paused: Bool) { store.setLoopPaused(paused) }
+    func setLoopRate(_ rate: Double) { store.setLoopRate(rate) }
+    func seekLoop(to seconds: Double) { store.seekLoop(to: .milliseconds(Int64(seconds * 1000))) }
+    func stepLoop(by frames: Int) { store.stepLoop(by: frames) }
+
+    // MARK: Internals
+
+    private static func storedSeconds(_ key: String) -> Int {
+        let value = UserDefaults.standard.integer(forKey: key)
+        return durationRange.contains(value) ? value : 20
+    }
+
+    private func applyMode() {
+        store.mode = mode == .live ? .live : .delayed(delay)
+    }
+
     private func handle(_ event: MonitorReceiver.Event) {
         switch event {
         case .listening:
             listenError = nil
-        case .cameraConnected(let name):
+        case .cameraConnected(let name, _):
             cameraState = .connected(name)
             cameraInterrupted = false
+        case .identifyRequested(let cameraName):
+            identifyingCamera = cameraName
+            identifyTask?.cancel()
+            identifyTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { return }
+                self?.identifyingCamera = nil
+            }
+        case .cameraPaired(let camera):
+            lastPairedCamera = camera.name
+            // The used code is no longer valid; show the new one.
+            pairingCode = receiver?.pairingCode
+            knownCameraCount = pairingStore.knownCameras().count
         case .cameraStatus(let status):
             cameraInterrupted = status == .interrupted
         case .cameraDisconnected(let reason):
@@ -130,13 +245,11 @@ final class MonitorModel {
         lastStoredFrames = bufferStatistics.storedFrames
     }
 
-    /// Shrinks the buffer, but never below what the delay needs.
+    /// Shrinks the buffer, but never below what the longest delay needs.
     private func handleMemoryWarning() {
         memoryWarnings += 1
-        let current = store.limits
-        let minimum = Self.delay + .seconds(15)
-        let reduced = max(minimum, current.maxDuration / 2)
-        store.limits = RingBuffer.Limits(maxBytes: max(current.maxBytes / 2, 32 * 1024 * 1024), maxDuration: reduced)
+        let minimum = Duration.seconds(Self.durationRange.upperBound + 15)
+        store.limits = store.limits.reducedForMemoryWarning(statistics: store.statistics, minimumDuration: minimum)
     }
 }
 
