@@ -1,0 +1,122 @@
+# Rewynd – Vision
+
+> Do it once, watch it as often as you like.
+
+## Idea
+
+Set up an iPhone, perform an action, walk over to the iPad and watch yourself doing it. No need to start a recording, no rewinding, no cloud.
+
+Rewynd is an app for iPhone and iPad. Each device takes one of two roles:
+
+- **Camera**: films and streams.
+- **Monitor**: receives one or more cameras, buffers them and shows them delayed or as a loop.
+
+## Why
+
+Existing apps are subscriptions, run on a single device only, need internet, or are not available in Germany. Rewynd runs locally, with multiple cameras and without an account.
+
+## Principles
+
+1. **Hands-free.** After setup, nobody has to touch a device during training.
+2. **Local.** No server, no account, no tracking. Video never leaves the paired devices.
+3. **Miss nothing.** The buffer keeps running, even while a replay is being watched.
+4. **Ready fast.** Open the app, pick a role, scan the code, done.
+
+## Flow
+
+1. On the iPad, choose "Monitor". It shows a QR code.
+2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own. Cameras the monitor already knows connect automatically, without scanning.
+3. The monitor shows the picture, initially live so the camera can be aligned.
+4. Set a delay, or later view a time range as a loop.
+5. With additional cameras a tile view appears. Tapping a tile opens it full screen.
+
+## Monitor features
+
+| Mode | Behavior |
+|---|---|
+| Live | Picture as direct as possible, for alignment |
+| Delayed | Runs permanently offset by X seconds |
+| Loop | The last X seconds are frozen and repeated as often as desired |
+
+- Delay and loop length: 5 to 120 seconds, default 20.
+- In loop mode: pause, scrubbing, single frame forward/back, 0.25x and 0.5x.
+- Leaving the loop returns to the previous mode.
+- Tiles: 1 to 4 cameras, layout adapts to the count.
+
+## Architecture
+
+### Core idea
+
+Each camera has a ring buffer of **compressed** frames. Live, Delayed and Loop are just different playback positions in that buffer, not separate pipelines.
+
+```
+Camera:   AVCaptureSession -> VideoToolbox (HEVC) -> Network.framework
+Monitor:  Network.framework -> RingBuffer -> PlaybackCursor -> AVSampleBufferDisplayLayer
+```
+
+### Technology
+
+- Swift, SwiftUI, Swift Concurrency. No external dependencies without good reason.
+- Target: iOS/iPadOS 18 or newer.
+- **Discovery:** Bonjour via `NWBrowser` and `NWListener`, with `includePeerToPeer = true`, so it also works without a router.
+- **Security:** The monitor shows the QR code and the camera scans it with its own camera (`AVCaptureMetadataOutput`, generated with `CIQRCodeGenerator`). The code carries the monitor's identity and a random 256-bit pairing key, so it cannot be brute-forced the way a short PIN can (a PIN used as a PSK can be cracked offline from one captured handshake, just like a weak WPA2 password). The key is used as the pre-shared key for TLS, as in Apple's Network.framework sample project (Tic-Tac-Toe). On first pairing the monitor gives each camera its own long-term key over the encrypted connection; both devices store it in the Keychain, so known cameras reconnect without scanning. The QR code is renewed per monitor session and only needed for new cameras. One code on the monitor serves any number of cameras. Once a camera is connected, the code is hidden behind an "Add camera" button.
+- **Video:** Hardware HEVC, 1080p, 30 fps, around 8 Mbit/s, no B-frames, roughly one keyframe per second for fast seeking.
+- **Time:** The delay refers to arrival at the monitor. Device clocks do not need to be in sync.
+
+### Buffer rules
+
+- Memory: about 60 MB per minute and camera at 8 Mbit/s.
+- Fixed upper limit per camera; oldest frames are dropped first, always up to a keyframe.
+- Start: 3 minutes per camera in RAM. React to memory warnings by shrinking.
+- A loop holds on to its range. New frames keep arriving in parallel.
+
+### Modules
+
+- `Transport`: discovery, pairing, frame protocol, reconnect
+- `Capture`: camera and encoder
+- `Buffer`: ring buffer and playback cursor, no UI or network dependencies, fully testable
+- `Playback`: decoding and display
+- `App`: SwiftUI, role selection, tiles, full screen
+
+## Known pitfalls
+
+- In the background or when the device is locked, the camera stops. Keep the display awake, show the interruption on the monitor, reconnect automatically.
+- `Info.plist` needs `NSCameraUsageDescription`, `NSLocalNetworkUsageDescription` and `NSBonjourServices`.
+- The simulator has no camera. `Capture` needs a test source so transport, buffer and display can be tested without an iPhone.
+- On a slow network, prefer lowering the bitrate or dropping frames up to the next keyframe over buffering without limit.
+- Mind iPhone rotation, heat and battery drain during long sessions.
+- Multiple streams load Wi-Fi and the decoder. Later, request a lower resolution in the tile view.
+
+## Milestones
+
+### M1: Walking skeleton
+One iPhone, one iPad, fixed delay of 20 seconds, no pairing yet.
+
+**Done when:** 30 minutes of operation on real devices run without dropouts and without growing memory use, once on Wi-Fi and once without a router.
+
+### M2: Usable
+QR code pairing with TLS, remembered cameras, adjustable delay, loop with scrubbing and slow motion, automatic reconnect.
+
+**Done when:** an unknown or invalid key is rejected, nothing is lost during a loop, and the connection comes back on its own after briefly locking the iPhone.
+
+### M3: Multiple cameras
+Up to 4 cameras, tile view, full screen.
+
+**Done when:** 4 streams run smoothly for 15 minutes and the failure of one camera does not disturb the others.
+
+### Later, maybe
+Save clips to Photos, audio, 60 fps, synchronized replay of multiple angles, Mac or Apple TV as monitor, App Store release.
+
+## Non-goals
+
+- No streaming over the internet
+- No accounts, no cloud
+- No AI motion analysis
+- No Android
+
+## Decisions
+
+- Minimum version iOS/iPadOS 18: **yes**.
+- Mode and delay apply to **all cameras together**, not per camera.
+- The monitor **remembers known cameras**, so pairing is only needed once.
+- Pairing uses a **QR code shown by the monitor and scanned by the camera** instead of a 6-digit PIN. A short PIN as PSK is open to offline brute force.

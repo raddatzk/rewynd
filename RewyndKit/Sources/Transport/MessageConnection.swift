@@ -1,0 +1,200 @@
+import Foundation
+import Media
+import Network
+import Synchronization
+
+/// Network settings shared by camera and monitor.
+public enum RewyndNetwork {
+    /// Must match `NSBonjourServices` in Info.plist.
+    public static let serviceType = "_rewynd._tcp"
+
+    public static func parameters() -> NWParameters {
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        tcp.enableKeepalive = true
+        tcp.keepaliveIdle = 2
+        tcp.keepaliveInterval = 1
+        tcp.keepaliveCount = 3
+        tcp.connectionTimeout = 5
+        let parameters = NWParameters(tls: nil, tcp: tcp)
+        // Allows Wi-Fi peer-to-peer (AWDL), so it works without a router.
+        parameters.includePeerToPeer = true
+        parameters.serviceClass = .interactiveVideo
+        return parameters
+    }
+}
+
+/// A TCP connection that sends and receives `WireMessage`s.
+///
+/// Events are delivered on the connection's private queue, in order. After `.closed`
+/// nothing more is delivered.
+public final class MessageConnection: Sendable {
+    public enum Event: Sendable {
+        case ready
+        /// No route right now; Network.framework keeps trying.
+        case waiting(String)
+        case message(WireMessage, arrival: Timestamp)
+        /// The connection is gone. `reason` is nil when it was closed on purpose.
+        case closed(reason: String?)
+    }
+
+    public typealias Handler = @Sendable (Event) -> Void
+
+    private struct State {
+        var decoder = WireDecoder()
+        var handler: Handler?
+        var pendingBytes = 0
+        var lastReceived: Timestamp
+        var closed = false
+        var timerResumed = false
+    }
+
+    /// Without any data for this long, the peer counts as gone. Both sides send heartbeats.
+    public static let idleTimeout: Duration = .seconds(4)
+    public static let heartbeatInterval: Duration = .seconds(1)
+
+    public let endpoint: NWEndpoint
+    private let connection: NWConnection
+    private let queue: DispatchQueue
+    private let clock: any MonotonicClock
+    private let state: Mutex<State>
+    private let timer: DispatchSourceTimer
+
+    /// Wraps an incoming connection from a listener.
+    public init(connection: NWConnection, clock: any MonotonicClock = SystemClock()) {
+        self.connection = connection
+        self.endpoint = connection.endpoint
+        self.clock = clock
+        self.queue = DispatchQueue(label: "rewynd.connection", qos: .userInteractive)
+        self.state = Mutex(State(lastReceived: clock.now()))
+        self.timer = DispatchSource.makeTimerSource(queue: queue)
+    }
+
+    /// Opens a connection to a discovered monitor.
+    public convenience init(to endpoint: NWEndpoint, clock: any MonotonicClock = SystemClock()) {
+        self.init(connection: NWConnection(to: endpoint, using: RewyndNetwork.parameters()), clock: clock)
+    }
+
+    /// Starts the connection. `handler` receives all events.
+    public func start(handler: @escaping Handler) {
+        state.withLock {
+            $0.handler = handler
+            $0.lastReceived = clock.now()
+        }
+        connection.stateUpdateHandler = { [weak self] newState in
+            self?.handle(newState)
+        }
+        connection.start(queue: queue)
+    }
+
+    /// Bytes handed to the network that have not been sent yet.
+    public var pendingBytes: Int {
+        state.withLock { $0.pendingBytes }
+    }
+
+    public func send(_ message: WireMessage) {
+        let data = message.encoded()
+        let size = data.count
+        state.withLock { $0.pendingBytes += size }
+        connection.send(content: data, completion: .contentProcessed { [weak self] error in
+            guard let self else { return }
+            self.state.withLock { $0.pendingBytes -= size }
+            if let error {
+                self.close(reason: "Send failed: \(error.localizedDescription)")
+            }
+        })
+    }
+
+    /// Closes the connection. The handler gets `.closed(reason: nil)`.
+    public func cancel() {
+        queue.async { self.close(reason: nil) }
+    }
+
+    // MARK: Internals
+
+    private func handle(_ newState: NWConnection.State) {
+        switch newState {
+        case .ready:
+            deliver(.ready)
+            startHeartbeat()
+            receive()
+        case .waiting(let error):
+            deliver(.waiting(error.localizedDescription))
+        case .failed(let error):
+            close(reason: error.localizedDescription)
+        case .cancelled:
+            close(reason: nil)
+        default:
+            break
+        }
+    }
+
+    private func startHeartbeat() {
+        let interval = DispatchTimeInterval.milliseconds(Int(Self.heartbeatInterval.nanoseconds / 1_000_000))
+        timer.schedule(deadline: .now() + interval, repeating: interval)
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            let idle = self.clock.now() - self.state.withLock { $0.lastReceived }
+            if idle > Self.idleTimeout {
+                self.close(reason: "No data for \(Int(idle.seconds)) s")
+            } else {
+                self.send(.heartbeat)
+            }
+        }
+        state.withLock { $0.timerResumed = true }
+        timer.resume()
+    }
+
+    private func receive() {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 512 * 1024) { [weak self] data, _, isComplete, error in
+            guard let self else { return }
+            if let data, !data.isEmpty {
+                let arrival = self.clock.now()
+                let result = self.state.withLock { state -> Result<[WireMessage], Error> in
+                    state.lastReceived = arrival
+                    return Result { try state.decoder.feed(data) }
+                }
+                switch result {
+                case .success(let messages):
+                    for message in messages {
+                        self.deliver(.message(message, arrival: arrival))
+                    }
+                case .failure(let error):
+                    self.close(reason: "Protocol error: \(error)")
+                    return
+                }
+            }
+            if let error {
+                self.close(reason: error.localizedDescription)
+            } else if isComplete {
+                self.close(reason: "Closed by peer")
+            } else {
+                self.receive()
+            }
+        }
+    }
+
+    private func deliver(_ event: Event) {
+        let handler = state.withLock { $0.closed ? nil : $0.handler }
+        handler?(event)
+    }
+
+    private func close(reason: String?) {
+        let (alreadyClosed, handler, timerResumed) = state.withLock { state -> (Bool, Handler?, Bool) in
+            let result = (state.closed, state.handler, state.timerResumed)
+            state.closed = true
+            state.handler = nil
+            return result
+        }
+        guard !alreadyClosed else { return }
+        timer.setEventHandler {}
+        // A dispatch source must not be released while suspended.
+        if !timerResumed {
+            timer.resume()
+        }
+        timer.cancel()
+        connection.stateUpdateHandler = nil
+        connection.cancel()
+        handler?(.closed(reason: reason))
+    }
+}
