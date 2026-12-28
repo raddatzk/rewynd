@@ -22,10 +22,10 @@ enum Diagnostics {
 
     static func thermalState() -> String {
         switch ProcessInfo.processInfo.thermalState {
-        case .nominal: "normal"
-        case .fair: "warm"
-        case .serious: "heiß"
-        case .critical: "kritisch"
+        case .nominal: String(localized: "normal")
+        case .fair: String(localized: "warm")
+        case .serious: String(localized: "heiß")
+        case .critical: String(localized: "kritisch")
         @unknown default: "?"
         }
     }

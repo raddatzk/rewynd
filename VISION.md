@@ -24,7 +24,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 
 ## Flow
 
-1. On the iPad, choose "Monitor". It shows its name, its colour and a QR code.
+1. On the iPad, choose "Monitor". The first time, it asks for a name (e.g. "Gym left"). It then shows its name, its colour and a QR code.
 2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own.
    A camera that was paired before lists the monitor by name and colour. Tapping it makes that monitor light up in its colour; the camera only connects after the user confirms it is the right one. With several monitors set up side by side, nothing connects to the wrong one by itself.
 3. The monitor shows the picture, initially live so the camera can be aligned.
@@ -40,9 +40,33 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 | Loop | X seconds are frozen and repeated as often as desired: from Delayed the X seconds up to the picture being shown, from Live the last X seconds |
 
 - Delay and loop length: 5 to 120 seconds, default 20.
+- The three modes are one switcher: Live | −X s | Loop. The selected part always shows the current mode.
 - In loop mode: pause, scrubbing, single frame forward/back, 0.25x, 0.5x, 1x and 2x.
-- Leaving the loop returns to the previous mode.
+- Choosing Live or the delay again ends the loop.
 - Tiles: 1 to 4 cameras, layout adapts to the count.
+
+## Design
+
+### Colours
+A small palette, each tone with one meaning:
+
+| Tone | Hex | Meaning |
+|---|---|---|
+| Muted Twilight | `#3B3A4F` (background darkened to `#16151F`) | Background, surfaces |
+| Linen | `#FBF1EA` | Text |
+| Lavender Gray | `#8E7F94` (text: `#B3A6B8`) | Secondary text, lines |
+| Apricot | `#F4C9B5` | Accent: controls |
+| Muted Pool | `#88C9D4` | Delayed mode (normal operation) |
+| Lavender | `#A893C2` | Loop |
+| Deep Blush | `#D9A5A0` | "On air" and attention: live, camera sending, warnings, errors |
+
+The app icon uses the same tones. Every colour has a variant for Increase Contrast.
+
+### Never colour alone
+Everything must stay recognisable in grayscale, with colour blindness and with Increase Contrast. Every colour-coded meaning also has a symbol and text: live is a broadcast symbol, delayed a clock with "−20 s", loop a repeat arrow; connection states have their own symbols. The tones are also spaced in lightness, so they stay apart in grayscale.
+
+### Monitor identity
+Each monitor has a name, chosen on first start and changeable in the settings, and a random identification colour (a hex code), changeable in the settings as well. The colour is not part of the name and is not one of the palette's tones: it only marks the monitor (badge, camera list, lighting up), always next to the name.
 
 ## Architecture
 

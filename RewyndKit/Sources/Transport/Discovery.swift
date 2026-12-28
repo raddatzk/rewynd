@@ -7,12 +7,12 @@ public struct DiscoveredMonitor: Hashable, Identifiable, Sendable {
     public var name: String
     /// From the Bonjour TXT record; nil for monitors that do not advertise one.
     public var monitorID: String?
-    /// Palette index from the TXT record.
-    public var color: Int?
+    /// Identification colour as hex (`#RRGGBB`) from the TXT record.
+    public var color: String?
     public var endpoint: NWEndpoint
     public var id: NWEndpoint { endpoint }
 
-    public init(name: String, monitorID: String?, color: Int? = nil, endpoint: NWEndpoint) {
+    public init(name: String, monitorID: String?, color: String? = nil, endpoint: NWEndpoint) {
         self.name = name
         self.monitorID = monitorID
         self.color = color
@@ -24,8 +24,8 @@ public struct DiscoveredMonitor: Hashable, Identifiable, Sendable {
 public final class MonitorBrowser: Sendable {
     public enum Event: Sendable {
         case monitors([DiscoveredMonitor])
-        /// Browsing failed, e.g. local network access was denied.
-        case failed(String)
+        /// Browsing does not work, e.g. local network access was denied.
+        case failed(NetworkProblem)
     }
 
     private let browser: NWBrowser
@@ -40,9 +40,9 @@ public final class MonitorBrowser: Sendable {
         browser.stateUpdateHandler = { state in
             switch state {
             case .failed(let error):
-                handler(.failed(error.localizedDescription))
+                handler(.failed(NetworkProblem(error)))
             case .waiting(let error):
-                handler(.failed(error.localizedDescription))
+                handler(.failed(NetworkProblem(error)))
             default:
                 break
             }
@@ -51,10 +51,10 @@ public final class MonitorBrowser: Sendable {
             let monitors = results.compactMap { result -> DiscoveredMonitor? in
                 guard case .service(let name, _, _, _) = result.endpoint else { return nil }
                 var monitorID: String?
-                var color: Int?
+                var color: String?
                 if case .bonjour(let txt) = result.metadata {
                     monitorID = txt[RewyndNetwork.monitorIDKey]
-                    color = txt[RewyndNetwork.colorKey].flatMap(Int.init)
+                    color = txt[RewyndNetwork.colorKey]
                 }
                 return DiscoveredMonitor(name: name, monitorID: monitorID, color: color, endpoint: result.endpoint)
             }
@@ -73,10 +73,10 @@ public struct MonitorAdvertisement: Hashable, Sendable {
     /// Bonjour service name, chosen by the user (e.g. "Halle links").
     public var name: String
     public var monitorID: String
-    /// Index into the app's palette, so camera and monitor show the same colour.
-    public var color: Int
+    /// Identification colour as hex (`#RRGGBB`), so camera and monitor show the same one.
+    public var color: String
 
-    public init(name: String, monitorID: String, color: Int) {
+    public init(name: String, monitorID: String, color: String) {
         self.name = name
         self.monitorID = monitorID
         self.color = color
@@ -91,7 +91,7 @@ public final class MonitorListener: Sendable {
     public enum Event: Sendable {
         case ready(port: UInt16)
         case connection(MessageConnection)
-        case failed(String)
+        case failed(NetworkProblem)
     }
 
     private struct State {
@@ -194,7 +194,7 @@ public final class MonitorListener: Sendable {
                 state.listener = nil
                 return state.handler
             }
-            handler?(.failed(error.localizedDescription))
+            handler?(.failed(.other(error.localizedDescription)))
         }
     }
 
@@ -206,7 +206,7 @@ public final class MonitorListener: Sendable {
         if let advertisement {
             var txt = NWTXTRecord()
             txt[RewyndNetwork.monitorIDKey] = advertisement.monitorID
-            txt[RewyndNetwork.colorKey] = String(advertisement.color)
+            txt[RewyndNetwork.colorKey] = advertisement.color
             listener.service = NWListener.Service(name: advertisement.name, type: RewyndNetwork.serviceType, txtRecord: txt)
         }
         listener.stateUpdateHandler = { [weak self, weak listener] newState in
@@ -229,7 +229,7 @@ public final class MonitorListener: Sendable {
             case .failed(let error):
                 // E.g. iOS tore the listener down while the app was in the background. Try again,
                 // backing off, so the monitor comes back without the user doing anything.
-                handler?(.failed(error.localizedDescription))
+                handler?(.failed(NetworkProblem(error)))
                 let retry = self.state.withLock { state -> Bool in
                     guard !state.stopped, state.listener === listener, !state.restartPending else { return false }
                     state.restartPending = true

@@ -23,7 +23,8 @@ public final class PlayerView: UIView {
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .black
+        // The app's background tone from the asset catalog; black as a fallback outside the app.
+        backgroundColor = UIColor(named: "RWBackground") ?? .black
         clipsToBounds = true
     }
 

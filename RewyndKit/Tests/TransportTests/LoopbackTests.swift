@@ -494,7 +494,7 @@ struct LoopbackTests {
 struct BonjourTests {
     func advertisedMonitor(store: some PairingStore, log: EventLog<MonitorReceiver.Event>) async throws -> (MonitorReceiver, DiscoveredMonitor, MonitorBrowser) {
         let monitorID = "bonjour-\(UUID().uuidString.prefix(8))"
-        let receiver = MonitorReceiver(name: "Rewynd Test \(monitorID)", monitorID: monitorID, color: 3, store: store) { log.append($0) }
+        let receiver = MonitorReceiver(name: "Rewynd Test \(monitorID)", monitorID: monitorID, color: "#3366FF", store: store) { log.append($0) }
         try receiver.start()
         let browserLog = EventLog<MonitorBrowser.Event>()
         let browser = MonitorBrowser()
@@ -554,16 +554,16 @@ struct BonjourTests {
     @Test func advertisesNameAndColourAndRenames() async throws {
         let (receiver, monitor, browser) = try await advertisedMonitor(store: InMemoryPairingStore(), log: EventLog())
         defer { receiver.stop(); browser.stop() }
-        #expect(monitor.color == 3)
+        #expect(monitor.color == "#3366FF")
 
         let browserLog = EventLog<MonitorBrowser.Event>()
         let second = MonitorBrowser()
         second.start { browserLog.append($0) }
         defer { second.stop() }
-        receiver.rename(to: "Halle links \(monitor.monitorID!.suffix(4))", color: 5)
+        receiver.rename(to: "Halle links \(monitor.monitorID!.suffix(4))", color: "#FF8800")
         #expect(await browserLog.wait { events in
             for case .monitors(let list) in events {
-                if list.contains(where: { $0.monitorID == monitor.monitorID && $0.name.hasPrefix("Halle links") && $0.color == 5 }) {
+                if list.contains(where: { $0.monitorID == monitor.monitorID && $0.name.hasPrefix("Halle links") && $0.color == "#FF8800" }) {
                     return true
                 }
             }

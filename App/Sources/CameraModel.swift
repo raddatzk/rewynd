@@ -35,7 +35,10 @@ final class CameraModel {
     private(set) var monitors: [DiscoveredMonitor] = []
     private(set) var knownMonitorIDs: Set<String> = []
     private(set) var linkState: LinkState = .idle
-    private(set) var browseError: String?
+    private(set) var browseProblem: NetworkProblem?
+    /// No monitor showed up for a while: time to explain why.
+    private(set) var searchingLong = false
+    let wifi = WiFiStatus()
     private(set) var captureMessage: String?
     /// Shown when pairing failed or the monitor no longer knows us.
     private(set) var pairingMessage: String?
@@ -92,6 +95,11 @@ final class CameraModel {
     func start() async {
         observeLifecycle()
         startBrowsing()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            guard let self, self.monitors.isEmpty else { return }
+            self.searchingLong = true
+        }
         await startSource()
         statisticsTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -103,6 +111,7 @@ final class CameraModel {
     }
 
     func stop() {
+        wifi.stop()
         lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
         lifecycleObservers = []
         endLink()
@@ -120,7 +129,7 @@ final class CameraModel {
         // A new code may replace a link that is not streaming (e.g. a monitor that no longer answers).
         if case .connected = linkState { return }
         guard let code = PairingCode(text: text) else {
-            pairingMessage = "Das ist kein Rewynd-Code."
+            pairingMessage = String(localized: "Das ist kein Rewynd-Code.")
             return
         }
         startPairing(with: code)
@@ -146,7 +155,7 @@ final class CameraModel {
     /// Tapping a monitor in the list. A paired one lights up and the user confirms; others need the QR code.
     func select(_ monitor: DiscoveredMonitor) {
         guard knownMonitor(for: monitor) != nil else {
-            pairingMessage = "Diese Kamera ist mit \(monitor.name) noch nicht gekoppelt. QR-Code auf dem Monitor scannen."
+            pairingMessage = String(localized: "Diese Kamera ist mit \(monitor.name) noch nicht gekoppelt. QR-Code auf dem Monitor scannen.")
             return
         }
         pairingMessage = nil
@@ -199,7 +208,7 @@ final class CameraModel {
                     self.store.forgetMonitor(known.monitorID)
                     self.refreshKnownMonitors()
                     self.confirmation = nil
-                    self.pairingMessage = "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen."
+                    self.pairingMessage = String(localized: "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.")
                 }
             }
         }
@@ -319,11 +328,12 @@ final class CameraModel {
                 switch event {
                 case .monitors(let monitors):
                     self.monitors = monitors
-                    self.browseError = nil
+                    self.browseProblem = nil
+                    if !monitors.isEmpty { self.searchingLong = false }
                     self.followRenamedMonitors()
                     self.connectIfPossible()
                 case .failed(let reason):
-                    self.browseError = reason
+                    self.browseProblem = reason
                 }
             }
         }
@@ -346,7 +356,7 @@ final class CameraModel {
         }
 
         guard await CameraCapture.requestAccess() else {
-            captureMessage = CameraCapture.CaptureError.accessDenied.localizedDescription
+            captureMessage = Self.text(for: .accessDenied)
             return
         }
         let capture = CameraCapture(frames: deliver) { [weak self] event in
@@ -357,6 +367,8 @@ final class CameraModel {
             self.capture = capture
             capture.start()
             updateScanning()
+        } catch let error as CameraCapture.CaptureError {
+            captureMessage = Self.text(for: error)
         } catch {
             captureMessage = error.localizedDescription
         }
@@ -390,12 +402,12 @@ final class CameraModel {
             case nil: wasKnown = false
             }
             pairingMessage = wasKnown
-                ? "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen."
-                : "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen."
+                ? String(localized: "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.")
+                : String(localized: "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen.")
             refreshKnownMonitors()
             endLink()
         case .notAnswering:
-            pairingMessage = "\(monitor.name) antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen."
+            pairingMessage = String(localized: "\(monitor.name) antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen.")
         case .disconnected(let reason):
             linkState = .reconnecting(monitor.name, reason: reason)
             updateScanning()
@@ -411,10 +423,28 @@ final class CameraModel {
             slot.link?.send(status: .running)
             encoder.requestKeyframe()
         case .interrupted(let reason):
-            captureMessage = reason
+            captureMessage = Self.text(for: reason)
             slot.link?.send(status: .interrupted)
         case .failed(let reason):
             captureMessage = reason
+        }
+    }
+
+    private static func text(for reason: CameraCapture.InterruptionReason) -> String {
+        switch reason {
+        case .background: String(localized: "App im Hintergrund")
+        case .usedByAnotherApp: String(localized: "Eine andere App nutzt die Kamera")
+        case .multipleForegroundApps: String(localized: "Kamera nicht verfügbar, während mehrere Apps im Vordergrund sind")
+        case .systemPressure: String(localized: "Gerät zu warm, Kamera pausiert")
+        case .other: String(localized: "Kamera unterbrochen")
+        }
+    }
+
+    private static func text(for error: CameraCapture.CaptureError) -> String {
+        switch error {
+        case .noCamera: String(localized: "Dieses Gerät hat keine Rückkamera.")
+        case .cannotAddInput, .cannotAddOutput: String(localized: "Die Kamera konnte nicht eingerichtet werden.")
+        case .accessDenied: String(localized: "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.")
         }
     }
 }

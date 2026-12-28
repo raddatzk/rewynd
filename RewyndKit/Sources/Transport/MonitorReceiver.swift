@@ -27,7 +27,7 @@ public final class MonitorReceiver: Sendable {
         /// Delivered on the network queue, as soon as the frame is complete.
         case sample(EncodedSample, arrival: Timestamp)
         case cameraDisconnected(reason: String?)
-        case failed(String)
+        case failed(NetworkProblem)
     }
 
     private struct State {
@@ -37,7 +37,7 @@ public final class MonitorReceiver: Sendable {
         var incoming = IncomingStream()
         var stopped = false
         var name: String
-        var color: Int
+        var color: String
         /// Key behind the QR code. New per session and after every pairing.
         var pairingKey = PairingKeys.random()
     }
@@ -56,7 +56,7 @@ public final class MonitorReceiver: Sendable {
     private let state: Mutex<State>
 
     /// - Parameter name: Bonjour name chosen by the user; nil to skip Bonjour (tests).
-    public init(name: String?, monitorID: String, color: Int = 0, store: any PairingStore, port: NWEndpoint.Port = .any,
+    public init(name: String?, monitorID: String, color: String = "#36E0D8", store: any PairingStore, port: NWEndpoint.Port = .any,
                 handler: @escaping @Sendable (Event) -> Void) {
         self.monitorID = monitorID
         self.advertises = name != nil
@@ -77,7 +77,7 @@ public final class MonitorReceiver: Sendable {
     }
 
     /// Changes the advertised name and colour; connected cameras stay connected.
-    public func rename(to name: String, color: Int) {
+    public func rename(to name: String, color: String) {
         let listener = state.withLock { state -> MonitorListener? in
             state.name = name
             state.color = color
@@ -142,7 +142,7 @@ public final class MonitorReceiver: Sendable {
         pending.forEach { $0.cancel() }
         if let camera {
             camera.cancel()
-            handler(.cameraDisconnected(reason: "Kamera vergessen"))
+            handler(.cameraDisconnected(reason: "Camera forgotten"))
         }
     }
 

@@ -1,6 +1,7 @@
 name: Rewynd
 options:
   bundleIdPrefix: me.raddatz
+  developmentLanguage: de
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -11,6 +12,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
@@ -41,6 +44,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: me.raddatz.rewynd
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
     info:
       path: App/Info.plist

@@ -5,6 +5,7 @@ import Media
 import Observation
 import Playback
 import Synchronization
+import SwiftUI
 import Transport
 import UIKit
 
@@ -30,8 +31,15 @@ final class MonitorModel {
     static let durationStep = 5
 
     /// Shown on this monitor and on cameras; chosen by the user, since all iPads report "iPad".
+    /// Chosen by the user on first start; empty until then.
     private(set) var monitorName: String
-    private(set) var monitorColor: Int
+    /// Identification colour as hex, random on first start, changeable in the settings.
+    private(set) var monitorColor: String
+    /// The monitor has no name yet: ask before starting.
+    var needsName: Bool { monitorName.isEmpty }
+    var identityColor: Color { Color(hex: monitorColor) ?? Theme.delayed }
+    /// Set right away when a loop starts or ends, so the switcher does not wait for the player.
+    private(set) var looping = false
     /// A camera asked this monitor to light up: its name, until the highlight ends.
     private(set) var identifyingCamera: String?
     private(set) var cameraState: CameraState = .waiting
@@ -43,7 +51,8 @@ final class MonitorModel {
     private(set) var memoryFootprint: UInt64 = 0
     private(set) var availableMemory = 0
     private(set) var memoryWarnings = 0
-    private(set) var listenError: String?
+    private(set) var listenProblem: NetworkProblem?
+    let wifi = WiFiStatus()
     private(set) var pairingCode: PairingCode?
     private(set) var knownCameraCount = 0
     private(set) var lastPairedCamera: String?
@@ -72,7 +81,13 @@ final class MonitorModel {
         return nil
     }
 
-    var isLooping: Bool { loopState != nil }
+    var isLooping: Bool { looping }
+
+    /// What the switcher shows as selected.
+    var displayMode: DisplayMode {
+        if looping { return .loop }
+        return mode == .live ? .live : .delayed
+    }
 
     @ObservationIgnored let store = StreamStore(mode: .live)
     @ObservationIgnored let player: VideoPlayer
@@ -87,16 +102,19 @@ final class MonitorModel {
     @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
 
     init() {
-        let id = DeviceIdentity.id()
-        monitorColor = (UserDefaults.standard.object(forKey: "monitorColor") as? Int)
-            .flatMap { MonitorColor.all.indices.contains($0) ? $0 : nil } ?? MonitorColor.defaultIndex(for: id)
-        monitorName = UserDefaults.standard.string(forKey: "monitorName")
-            ?? "Monitor \(MonitorColor.name(MonitorColor.defaultIndex(for: id)))"
+        var color = UserDefaults.standard.string(forKey: "monitorColorHex") ?? ""
+        if Color(hex: color) == nil {
+            color = IdentityColor.random()
+            UserDefaults.standard.set(color, forKey: "monitorColorHex")
+        }
+        monitorColor = color
+        monitorName = UserDefaults.standard.string(forKey: "monitorName") ?? ""
         player = VideoPlayer(store: store)
         knownCameraCount = pairingStore.knownCameras().count
     }
 
     func start() {
+        guard receiver == nil else { return }
         let store = store
         let keyframeRequests = KeyframeRequestThrottle()
         let receiver = MonitorReceiver(name: monitorName, monitorID: monitorID, color: monitorColor,
@@ -118,7 +136,7 @@ final class MonitorModel {
         do {
             try receiver.start()
         } catch {
-            listenError = error.localizedDescription
+            listenProblem = .other(error.localizedDescription)
         }
 
         player.onReport { [weak self] report in
@@ -145,6 +163,7 @@ final class MonitorModel {
     }
 
     func stop() {
+        wifi.stop()
         receiver?.stop()
         receiver = nil
         player.stop()
@@ -156,17 +175,26 @@ final class MonitorModel {
             NotificationCenter.default.removeObserver(foregroundObserver)
         }
         store.removeAll()
+        looping = false
+    }
+
+    /// The name asked for on first start.
+    func setInitialName(_ name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        monitorName = String(trimmed.prefix(40))
+        UserDefaults.standard.set(monitorName, forKey: "monitorName")
     }
 
     /// Renames and recolours the monitor; cameras see it within seconds.
-    func rename(to name: String, color: Int) {
+    func rename(to name: String, color: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let newName = trimmed.isEmpty ? monitorName : String(trimmed.prefix(40))
         guard newName != monitorName || color != monitorColor else { return }
         monitorName = newName
         monitorColor = color
         UserDefaults.standard.set(newName, forKey: "monitorName")
-        UserDefaults.standard.set(color, forKey: "monitorColor")
+        UserDefaults.standard.set(color, forKey: "monitorColorHex")
         receiver?.rename(to: newName, color: color)
         pairingCode = receiver?.pairingCode
     }
@@ -189,12 +217,19 @@ final class MonitorModel {
 
     // MARK: Loop
 
-    func startLoop() {
-        store.startLoop(length: .seconds(loopSeconds))
-    }
-
-    func stopLoop() {
-        store.stopLoop()
+    /// The switcher: live, delayed or loop.
+    func select(_ target: DisplayMode) {
+        switch target {
+        case .loop:
+            guard !looping else { return }
+            looping = store.startLoop(length: .seconds(loopSeconds))
+        case .live, .delayed:
+            if looping {
+                store.stopLoop()
+                looping = false
+            }
+            mode = target == .live ? .live : .delayed
+        }
     }
 
     func setLoopPaused(_ paused: Bool) { store.setLoopPaused(paused) }
@@ -216,7 +251,7 @@ final class MonitorModel {
     private func handle(_ event: MonitorReceiver.Event) {
         switch event {
         case .listening:
-            listenError = nil
+            listenProblem = nil
         case .cameraConnected(let name, _):
             cameraState = .connected(name)
             cameraInterrupted = false
@@ -242,7 +277,7 @@ final class MonitorModel {
             }
             cameraInterrupted = false
         case .failed(let reason):
-            listenError = reason
+            listenProblem = reason
         case .sample, .discontinuity:
             break
         }

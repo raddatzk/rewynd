@@ -10,9 +10,32 @@ struct MonitorScreen: View {
     @State private var showsSettings = false
 
     var body: some View {
+        Group {
+            if model.needsName {
+                MonitorNameSetup { name in
+                    // The monitor view appears next and starts the receiver.
+                    model.setInitialName(name)
+                } onCancel: {
+                    onExit()
+                }
+            } else {
+                monitor
+                    .onAppear { model.start() }
+            }
+        }
+        .background(Theme.background)
+        .keepAwake()
+        .onDisappear { model.stop() }
+        .statusBarHidden()
+    }
+
+    private var monitor: some View {
         ZStack {
             PlayerSurface(player: model.player, rotation: model.report.rotation)
                 .ignoresSafeArea()
+                .accessibilityElement()
+                .accessibilityLabel("Kamerabild")
+                .accessibilityValue(hasCamera ? modeText : String(localized: "Keine Kamera verbunden"))
 
             if case .waiting = model.cameraState {
                 WaitingView(model: model)
@@ -21,10 +44,10 @@ struct MonitorScreen: View {
             if let camera = model.identifyingCamera {
                 if hasCamera {
                     // Someone may be watching: light up only the edge, keep the picture free.
-                    IdentifyEdge(color: model.monitorColor, camera: camera)
+                    IdentifyEdge(color: model.identityColor, camera: camera)
                         .transition(.opacity)
                 } else {
-                    IdentifyOverlay(name: model.monitorName, color: model.monitorColor, camera: camera)
+                    IdentifyOverlay(name: model.monitorName, color: model.identityColor, camera: camera)
                         .transition(.opacity)
                 }
             }
@@ -35,12 +58,13 @@ struct MonitorScreen: View {
                         Image(systemName: "chevron.left")
                             .font(.headline)
                             .padding(12)
-                            .background(.black.opacity(0.5), in: Circle())
+                            .background(Theme.chrome, in: Circle())
                     }
-                    MonitorBadge(name: model.monitorName, color: model.monitorColor)
+                    .accessibilityLabel("Zurück zur Rollenwahl")
+                    MonitorBadge(name: model.monitorName, color: model.identityColor)
                     Spacer()
                     if hasCamera {
-                        StatusPill(text: modeText, color: modeColor)
+                        StatusPill(text: modeText, color: model.displayMode.color, symbol: model.displayMode.symbol)
                     }
                 }
                 if let banner = bannerText {
@@ -50,19 +74,12 @@ struct MonitorScreen: View {
                 if showsDiagnostics {
                     DiagnosticsPanel(model: model)
                 }
-                if let loop = model.loopState {
-                    LoopControls(model: model, state: loop)
-                } else if hasCamera {
+                if hasCamera {
                     controls
                 }
             }
             .padding()
         }
-        .background(Color.black)
-        .keepAwake()
-        .onAppear { model.start() }
-        .onDisappear { model.stop() }
-        .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .animation(.easeInOut(duration: 0.3), value: model.identifyingCamera)
         .sheet(isPresented: $showsSettings) {
@@ -76,66 +93,59 @@ struct MonitorScreen: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 16) {
-            Picker("Modus", selection: $model.mode) {
-                Text("Live").tag(MonitorModel.Mode.live)
-                Text("−\(model.delaySeconds) s").tag(MonitorModel.Mode.delayed)
+        VStack(spacing: 10) {
+            if let loop = model.loopState {
+                LoopControls(model: model, state: loop)
             }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 220)
-
-            Button {
-                model.startLoop()
-            } label: {
-                Label("Schleife \(model.loopSeconds) s", systemImage: "repeat")
-            }
-            .buttonStyle(.borderedProminent)
-
-            Spacer()
-            Button {
-                showsSettings = true
-            } label: {
-                Image(systemName: "gearshape").font(.title2)
-            }
-            Button {
-                showsDiagnostics.toggle()
-            } label: {
-                Image(systemName: showsDiagnostics ? "info.circle.fill" : "info.circle").font(.title2)
+            HStack(spacing: 16) {
+                ModeSwitcher(selection: model.displayMode, delaySeconds: model.delaySeconds,
+                             loopSeconds: model.loopSeconds) { model.select($0) }
+                Spacer()
+                Button {
+                    showsSettings = true
+                } label: {
+                    Image(systemName: "gearshape").font(.title2)
+                }
+                .accessibilityLabel("Einstellungen")
+                Button {
+                    showsDiagnostics.toggle()
+                } label: {
+                    Image(systemName: showsDiagnostics ? "info.circle.fill" : "info.circle").font(.title2)
+                }
+                .accessibilityLabel(showsDiagnostics ? String(localized: "Diagnose ausblenden") : String(localized: "Diagnose einblenden"))
             }
         }
         .padding(12)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var modeText: String {
-        if let loop = model.loopState {
-            return loop.rate == 1 ? "SCHLEIFE" : "SCHLEIFE \(rateText(loop.rate))"
+        switch model.displayMode {
+        case .live: return String(localized: "LIVE")
+        case .delayed: return "−\(model.delaySeconds) s"
+        case .loop:
+            let rate = model.loopState?.rate ?? 1
+            return rate == 1 ? String(localized: "SCHLEIFE") : String(localized: "SCHLEIFE \(rateText(rate))")
         }
-        return model.mode == .live ? "LIVE" : "−\(model.delaySeconds) s"
-    }
-
-    private var modeColor: Color {
-        if model.isLooping { return .purple }
-        return model.mode == .live ? .green : .blue
     }
 
     private var bannerText: String? {
         if case .lost(let name, _) = model.cameraState {
-            return "Verbindung zu \(name) verloren. Warte auf die Kamera …"
+            return String(localized: "Verbindung zu \(name) verloren. Warte auf die Kamera …")
         }
         if case .paused(let name) = model.cameraState {
-            return "„\(name)“ ist pausiert, z. B. weil das iPhone gesperrt ist. Sie verbindet sich von selbst wieder."
+            return String(localized: "„\(name)“ ist pausiert, z. B. weil das iPhone gesperrt ist. Sie verbindet sich von selbst wieder.")
         }
         if model.cameraInterrupted {
-            return "Kamera pausiert, z. B. weil die App im Hintergrund ist."
+            return String(localized: "Kamera pausiert, z. B. weil die App im Hintergrund ist.")
         }
         switch model.report.status {
         case .filling(let remaining):
-            return "Puffer füllt sich, Bild in \(Int(remaining.seconds.rounded(.up))) s"
+            return String(localized: "Puffer füllt sich, Bild in \(Int(remaining.seconds.rounded(.up))) s")
         case .stalled:
-            return "Zu diesem Zeitpunkt kamen keine Bilder an."
+            return String(localized: "Zu diesem Zeitpunkt kamen keine Bilder an.")
         case .noSignal:
-            if case .connected = model.cameraState { return "Warte auf das erste Bild …" }
+            if case .connected = model.cameraState { return String(localized: "Warte auf das erste Bild …") }
             return nil
         case .playing, .looping:
             return nil
@@ -146,6 +156,43 @@ struct MonitorScreen: View {
         model.stop()
         onExit()
     }
+}
+
+/// Live, delayed and loop as three equal choices. The selected one shows the current state in its
+/// tone; each also has a symbol and text, so it reads without colour.
+struct ModeSwitcher: View {
+    var selection: DisplayMode
+    var delaySeconds: Int
+    var loopSeconds: Int
+    var select: (DisplayMode) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            segment(.live, title: String(localized: "Live"))
+            segment(.delayed, title: "−\(delaySeconds) s")
+            segment(.loop, title: String(localized: "Schleife \(loopSeconds) s"))
+        }
+        .padding(3)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func segment(_ mode: DisplayMode, title: String) -> some View {
+        let selected = selection == mode
+        return Button {
+            select(mode)
+        } label: {
+            Label(title, systemImage: mode.symbol)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .foregroundStyle(selected ? mode.onColor : Theme.textSecondary)
+                .background(selected ? mode.color : .clear, in: RoundedRectangle(cornerRadius: 9))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(mode == .loop ? String(localized: "Wiederholt die letzten Sekunden bis zum gezeigten Bild") : "")
+    }
+
 }
 
 func rateText(_ rate: Double) -> String {
@@ -171,6 +218,7 @@ private struct LoopControls: View {
                 Text(timeText(scrubPosition ?? state.position.seconds))
                     .font(.caption.monospacedDigit())
                     .frame(width: 48, alignment: .leading)
+                    .accessibilityHidden(true)
                 Slider(
                     value: Binding(
                         get: { scrubPosition ?? state.position.seconds },
@@ -190,9 +238,13 @@ private struct LoopControls: View {
                         }
                     }
                 )
+                .tint(Theme.loop)
+                .accessibilityLabel("Position in der Schleife")
+                .accessibilityValue(String(localized: "\(timeText(state.position.seconds)) von \(timeText(state.duration.seconds))"))
                 Text(timeText(state.duration.seconds))
                     .font(.caption.monospacedDigit())
                     .frame(width: 48, alignment: .trailing)
+                    .accessibilityHidden(true)
             }
             HStack(spacing: 20) {
                 Button { model.stepLoop(by: -1) } label: {
@@ -203,7 +255,7 @@ private struct LoopControls: View {
                     Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
                         .frame(width: 28)
                 }
-                .accessibilityLabel(state.isPaused ? "Abspielen" : "Pause")
+                .accessibilityLabel(state.isPaused ? String(localized: "Abspielen") : String(localized: "Pause"))
                 Button { model.stepLoop(by: 1) } label: {
                     Image(systemName: "forward.frame.fill")
                 }
@@ -219,14 +271,10 @@ private struct LoopControls: View {
                 .frame(maxWidth: 240)
 
                 Spacer()
-                Button("Schleife beenden") { model.stopLoop() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.purple)
             }
             .font(.title3)
+            .tint(Theme.loop)
         }
-        .padding(12)
-        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func timeText(_ seconds: Double) -> String {
@@ -251,7 +299,7 @@ struct PairingCodeView: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityLabel("QR-Code zum Koppeln")
             }
-            Button(showsText ? "Code ausblenden" : "Code als Text") { showsText.toggle() }
+            Button(showsText ? String(localized: "Code ausblenden") : String(localized: "Code als Text")) { showsText.toggle() }
                 .font(.footnote)
             if showsText, let code = model.pairingCode {
                 Text(code.text)
@@ -270,7 +318,8 @@ private struct WaitingView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
-                Circle().fill(MonitorColor.color(model.monitorColor)).frame(width: 28, height: 28)
+                Circle().fill(model.identityColor).frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
                 Text(model.monitorName).font(.largeTitle.bold())
             }
             Text("Kamera koppeln")
@@ -281,14 +330,17 @@ private struct WaitingView: View {
             if model.knownCameraCount > 0 {
                 Text("Gekoppelte Kameras: auf dem iPhone diesen Monitor antippen.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
             }
-            Text("Ohne Router WLAN auf beiden Geräten eingeschaltet lassen.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            if let error = model.listenError {
-                Text(error).font(.footnote).foregroundStyle(.orange)
+            if let hint = NetworkHint.Kind.choose(problem: model.listenProblem, hasWiFi: model.wifi.hasWiFi,
+                                                  searchingLong: model.listenProblem != nil || !model.wifi.hasWiFi,
+                                                  peer: String(localized: "Kamera")) {
+                NetworkHint(kind: hint)
+            } else {
+                Text("Ohne Router WLAN auf beiden Geräten eingeschaltet lassen.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(32)
@@ -301,7 +353,7 @@ private struct MonitorSettings: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsForget = false
     @State private var name = ""
-    @State private var color = 0
+    @State private var color = Color.clear
 
     var body: some View {
         NavigationStack {
@@ -309,16 +361,8 @@ private struct MonitorSettings: View {
                 Section {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
-                    Picker("Farbe", selection: $color) {
-                        ForEach(MonitorColor.all.indices, id: \.self) { index in
-                            Label {
-                                Text(MonitorColor.all[index].name)
-                            } icon: {
-                                Image(systemName: "circle.fill").foregroundStyle(MonitorColor.all[index].color)
-                            }
-                            .tag(index)
-                        }
-                    }
+                    ColorPicker("Farbe", selection: $color, supportsOpacity: false)
+                    Button("Zufällige Farbe") { color = Color(hex: IdentityColor.random()) ?? color }
                 } header: {
                     Text("Dieser Monitor")
                 } footer: {
@@ -349,14 +393,14 @@ private struct MonitorSettings: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") {
-                        model.rename(to: name, color: color)
+                        model.rename(to: name, color: IdentityColor.hex(from: color) ?? model.monitorColor)
                         dismiss()
                     }
                 }
             }
             .onAppear {
                 name = model.monitorName
-                color = model.monitorColor
+                color = model.identityColor
             }
             .confirmationDialog("Alle gekoppelten Kameras vergessen?", isPresented: $confirmsForget, titleVisibility: .visible) {
                 Button("Vergessen", role: .destructive) { model.forgetAllCameras() }
@@ -372,29 +416,29 @@ private struct DiagnosticsPanel: View {
         let stats = model.bufferStatistics
         VStack(alignment: .leading, spacing: 4) {
             row("Status", statusText)
-            row("Puffer", "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) Frames")
-            row("Empfangen", "\(model.receivedFramesPerSecond) fps · \(stats.storedFrames) gespeichert · \(stats.droppedFrames) verworfen · \(stats.evictedFrames) entfernt")
-            row("Anzeige", "\(model.displayedFramesPerSecond) fps · \(model.report.displayedFrames) Frames · \(model.report.rendererFailures) Neustarts")
-            row("Speicher", "\(Diagnostics.megabytes(model.memoryFootprint)) belegt · \(Diagnostics.megabytes(model.availableMemory)) frei · \(model.memoryWarnings) Warnungen")
+            row("Puffer", String(localized: "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) Frames"))
+            row("Empfangen", String(localized: "\(model.receivedFramesPerSecond) fps · \(stats.storedFrames) gespeichert · \(stats.droppedFrames) verworfen · \(stats.evictedFrames) entfernt"))
+            row("Anzeige", String(localized: "\(model.displayedFramesPerSecond) fps · \(model.report.displayedFrames) Frames · \(model.report.rendererFailures) Neustarts"))
+            row("Speicher", String(localized: "\(Diagnostics.megabytes(model.memoryFootprint)) belegt · \(Diagnostics.megabytes(model.availableMemory)) frei · \(model.memoryWarnings) Warnungen"))
             row("Temperatur", Diagnostics.thermalState())
         }
         .font(.caption.monospacedDigit())
         .padding(12)
         .frame(maxWidth: 560, alignment: .leading)
-        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var statusText: String {
         switch model.report.status {
-        case .noSignal: "kein Signal"
-        case .filling(let remaining): "füllt, noch \(remaining.secondsText)"
-        case .playing(let lag): "spielt, Abstand \(lag.secondsText)"
-        case .stalled(let lag): "Lücke, Abstand \(lag.secondsText)"
-        case .looping(let loop): "Schleife \(loop.position.secondsText) / \(loop.duration.secondsText) · \(Diagnostics.megabytes(loop.byteCount))"
+        case .noSignal: String(localized: "kein Signal")
+        case .filling(let remaining): String(localized: "füllt, noch \(remaining.secondsText)")
+        case .playing(let lag): String(localized: "spielt, Abstand \(lag.secondsText)")
+        case .stalled(let lag): String(localized: "Lücke, Abstand \(lag.secondsText)")
+        case .looping(let loop): String(localized: "Schleife \(loop.position.secondsText) / \(loop.duration.secondsText) · \(Diagnostics.megabytes(loop.byteCount))")
         }
     }
 
-    private func row(_ label: String, _ value: String) -> some View {
+    private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label).foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
             Text(value)
@@ -405,12 +449,12 @@ private struct DiagnosticsPanel: View {
 /// Full screen in the monitor's colour, so the user sees which monitor a camera picked.
 private struct IdentifyOverlay: View {
     var name: String
-    var color: Int
+    var color: Color
     var camera: String
 
     var body: some View {
         ZStack {
-            MonitorColor.color(color).opacity(0.9).ignoresSafeArea()
+            color.opacity(0.92).ignoresSafeArea()
             VStack(spacing: 16) {
                 Image(systemName: "video.badge.checkmark").font(.system(size: 72))
                 Text(name).font(.system(size: 56, weight: .bold))
@@ -418,7 +462,8 @@ private struct IdentifyOverlay: View {
                     .font(.title2)
                     .multilineTextAlignment(.center)
             }
-            .foregroundStyle(.white)
+            // The identification colours are light, so dark text reads best on them.
+            .foregroundStyle(Theme.background)
             .padding(40)
         }
         .accessibilityElement(children: .combine)
@@ -429,13 +474,13 @@ private struct IdentifyOverlay: View {
 /// The quiet variant while a picture is shown: the monitor's colour glows in from the edges and
 /// fades towards the middle, breathing slowly, with a small note above the controls.
 private struct IdentifyEdge: View {
-    var color: Int
+    var color: Color
     var camera: String
     @State private var breathing = false
     @State private var showsNote = false
 
     var body: some View {
-        let tint = MonitorColor.color(color)
+        let tint = color
         ZStack(alignment: .bottom) {
             EdgeGlow(tint: tint, depth: breathing ? 0.1 : 0.07)
                 .opacity(breathing ? 0.9 : 0.5)

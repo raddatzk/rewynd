@@ -7,10 +7,18 @@ import Synchronization
 /// Frames are not rotated on the camera: each frame carries the rotation the monitor has to
 /// apply, which is cheaper than rotating every image here.
 public final class CameraCapture: NSObject, @unchecked Sendable {
+    public enum InterruptionReason: Sendable {
+        case background
+        case usedByAnotherApp
+        case multipleForegroundApps
+        case systemPressure
+        case other
+    }
+
     public enum Event: Sendable {
         case running
         /// Capture stopped, e.g. app in background or camera used by another app.
-        case interrupted(String)
+        case interrupted(InterruptionReason)
         case interruptionEnded
         case failed(String)
     }
@@ -174,14 +182,14 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
         notificationTokens.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { note in
             let raw = note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
             let reason = raw.flatMap(AVCaptureSession.InterruptionReason.init(rawValue:))
-            let text = switch reason {
-            case .videoDeviceNotAvailableInBackground: "App in background"
-            case .videoDeviceInUseByAnotherClient: "Camera used by another app"
-            case .videoDeviceNotAvailableWithMultipleForegroundApps: "Camera not available in Split View"
-            case .videoDeviceNotAvailableDueToSystemPressure: "Device too hot"
-            default: "Camera interrupted"
+            let mapped: InterruptionReason = switch reason {
+            case .videoDeviceNotAvailableInBackground: .background
+            case .videoDeviceInUseByAnotherClient: .usedByAnotherApp
+            case .videoDeviceNotAvailableWithMultipleForegroundApps: .multipleForegroundApps
+            case .videoDeviceNotAvailableDueToSystemPressure: .systemPressure
+            default: .other
             }
-            handler(.interrupted(text))
+            handler(.interrupted(mapped))
         })
         notificationTokens.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) { _ in
             handler(.interruptionEnded)

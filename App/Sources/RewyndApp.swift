@@ -49,7 +49,7 @@ struct RolePicker: View {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
+        .background(Theme.background)
     }
 
     @ViewBuilder private var buttons: some View {
@@ -59,8 +59,8 @@ struct RolePicker: View {
 }
 
 private struct RoleButton: View {
-    var title: String
-    var subtitle: String
+    var title: LocalizedStringKey
+    var subtitle: LocalizedStringKey
     var systemImage: String
     var action: () -> Void
 
@@ -76,7 +76,7 @@ private struct RoleButton: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 180)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24))
         }
         .buttonStyle(.plain)
     }

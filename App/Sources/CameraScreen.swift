@@ -19,10 +19,11 @@ struct CameraScreen: View {
                         Image(systemName: "chevron.left")
                             .font(.headline)
                             .padding(12)
-                            .background(.black.opacity(0.5), in: Circle())
+                            .background(Theme.chrome, in: Circle())
                     }
+                    .accessibilityLabel("Zurück zur Rollenwahl")
                     Spacer()
-                    StatusPill(text: statusText, color: statusColor)
+                    StatusPill(text: statusText, color: statusColor, symbol: statusSymbol)
                 }
                 if let message = model.captureMessage {
                     Banner(text: message, systemImage: "exclamationmark.triangle.fill")
@@ -46,7 +47,7 @@ struct CameraScreen: View {
             }
             .padding()
         }
-        .background(Color.black)
+        .background(Theme.background)
         .keepAwake()
         .task { await model.start() }
         .onDisappear { model.stop() }
@@ -68,7 +69,7 @@ struct CameraScreen: View {
             Button("Abbrechen") { model.cancelSearch() }
         }
         .padding(12)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 16))
     }
 
     @ViewBuilder private var preview: some View {
@@ -82,7 +83,7 @@ struct CameraScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            Color.black
+            Theme.background
         }
     }
 
@@ -96,28 +97,39 @@ struct CameraScreen: View {
             .foregroundStyle(.secondary)
             Spacer()
             Button("Trennen", role: .destructive) { model.disconnect() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.bordered)
+                .tint(Theme.signal)
         }
         .padding(12)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var statusText: String {
         switch model.linkState {
-        case .idle: "Nicht verbunden"
-        case .searching(let name): "Suche \(name) …"
-        case .connecting(let name): "Verbinde mit \(name) …"
-        case .connected(let name): "Sendet an \(name)"
-        case .reconnecting(let name, _): "Verbindung zu \(name) verloren, verbinde neu …"
-        case .paused(let name): "Pausiert, verbindet sich wieder mit \(name)"
+        case .idle: String(localized: "Nicht verbunden")
+        case .searching(let name): String(localized: "Suche \(name) …")
+        case .connecting(let name): String(localized: "Verbinde mit \(name) …")
+        case .connected(let name): String(localized: "Sendet an \(name)")
+        case .reconnecting(let name, _): String(localized: "Verbindung zu \(name) verloren, verbinde neu …")
+        case .paused(let name): String(localized: "Pausiert, verbindet sich wieder mit \(name)")
         }
     }
 
+    /// Coral means "on air": only while actually sending. Every state also has its own symbol.
     private var statusColor: Color {
         switch model.linkState {
-        case .idle: .gray
-        case .searching, .connecting, .reconnecting, .paused: .orange
-        case .connected: .red
+        case .idle, .paused: Theme.textSecondary
+        case .searching, .connecting, .reconnecting: Theme.accent
+        case .connected: Theme.signal
+        }
+    }
+
+    private var statusSymbol: String {
+        switch model.linkState {
+        case .idle: "video.slash"
+        case .searching, .connecting, .reconnecting: "arrow.triangle.2.circlepath"
+        case .paused: "pause.circle"
+        case .connected: "video.fill"
         }
     }
 
@@ -149,31 +161,32 @@ private struct PairingPanel: View {
                 let known = monitor.monitorID.map(model.knownMonitorIDs.contains) ?? false
                 Button { model.select(monitor) } label: {
                     HStack {
-                        Circle().fill(MonitorColor.color(monitor.color)).frame(width: 16, height: 16)
+                        Circle().fill(monitor.color.flatMap { Color(hex: $0) } ?? Theme.textSecondary)
+                            .frame(width: 16, height: 16)
+                            .accessibilityHidden(true)
                         Text(monitor.name)
-                        Text(MonitorColor.name(monitor.color))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                         Spacer()
-                        Text(known ? "gekoppelt" : "nicht gekoppelt")
+                        Text(known ? String(localized: "gekoppelt") : String(localized: "nicht gekoppelt"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if known { Image(systemName: "chevron.right") }
                     }
                     .padding()
-                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
             }
+            if model.monitors.isEmpty,
+               let hint = NetworkHint.Kind.choose(problem: model.browseProblem, hasWiFi: model.wifi.hasWiFi,
+                                                  searchingLong: model.searchingLong, peer: String(localized: "Monitor")) {
+                NetworkHint(kind: hint)
+            }
             Button("Code eingeben") { showsCodeEntry = true }
                 .font(.footnote)
-            if let error = model.browseError {
-                Text(error).font(.footnote).foregroundStyle(.orange)
-            }
         }
         .padding()
         .frame(maxWidth: 520)
-        .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 20))
     }
 }
 
@@ -186,10 +199,10 @@ private struct ConnectConfirmation: View {
         let monitor = confirmation.monitor
         VStack(spacing: 20) {
             Circle()
-                .fill(MonitorColor.color(monitor.color))
+                .fill(monitor.color.flatMap { Color(hex: $0) } ?? Theme.textSecondary)
                 .frame(width: 72, height: 72)
                 .overlay {
-                    if confirmation.identify == .lighting { ProgressView().tint(.white) }
+                    if confirmation.identify == .lighting { ProgressView().tint(Theme.background) }
                 }
             VStack(spacing: 6) {
                 Text("Mit „\(monitor.name)“ verbinden?")
@@ -208,17 +221,17 @@ private struct ConnectConfirmation: View {
                     .disabled(confirmation.identify == .lighting)
                 Button("Verbinden") { model.confirmConnect() }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
             }
         }
         .padding(24)
     }
 
     private var statusText: String {
-        let color = MonitorColor.name(confirmation.monitor.color)
-        return switch confirmation.identify {
-        case .lighting: "Der Monitor wird gleich aufleuchten …"
-        case .identified: "Der gewählte Monitor leuchtet jetzt \(color.isEmpty ? "" : color + " ")auf, bei laufendem Bild nur am Rand. Ist es der richtige?"
-        case .noAnswer: "Der Monitor antwortet nicht. Ist er eingeschaltet und auf „Monitor“?"
+        switch confirmation.identify {
+        case .lighting: String(localized: "Der Monitor wird gleich aufleuchten …")
+        case .identified: String(localized: "Der gewählte Monitor leuchtet jetzt in seiner Farbe auf, bei laufendem Bild nur am Rand. Ist es der richtige?")
+        case .noAnswer: String(localized: "Der Monitor antwortet nicht. Ist er eingeschaltet und auf „Monitor“?")
         }
     }
 }
@@ -257,18 +270,24 @@ private struct CodeEntry: View {
     }
 }
 
+/// State at a glance: symbol in the state's tone plus text, so it also reads without colour.
 struct StatusPill: View {
     var text: String
     var color: Color
+    var symbol: String
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 10, height: 10)
+            Image(systemName: symbol)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(text).font(.subheadline.weight(.semibold))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(.black.opacity(0.55), in: Capsule())
+        .background(Theme.chrome, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
@@ -281,7 +300,8 @@ struct Banner: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(.orange.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(Theme.onSignal)
+            .background(Theme.signal, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

@@ -51,6 +51,14 @@ can be forced with the launch argument `-testSource YES`.
 
 Comparing the clock shown on the monitor with a real clock shows the actual delay.
 
+## Languages
+
+German is the development language, English the second one. UI text lives in
+`App/Resources/Localizable.xcstrings`, permission prompts in `App/Resources/InfoPlist.xcstrings`.
+Write new UI text in German, as `Text("…")` or `String(localized: "…")` (a plain `String` passed to
+`Text` is shown as is). Xcode adds new keys to the catalog when building in the IDE; `xcodebuild`
+does not, so after a command-line build add the English translation for any new key by hand or in Xcode.
+
 ## Implementation notes
 
 - **Network:** classic `NWListener`/`NWBrowser`/`NWConnection` with `includePeerToPeer`. The newer
@@ -72,6 +80,10 @@ Comparing the clock shown on the monitor with a real clock shows the actual dela
 - **Pitfall:** don't store a closure directly as a `Mutex` value. In debug builds every access
   wraps it in another reabstraction thunk until the stack overflows. Box it in a class
   (`ReportSink`) or keep it as a field of a struct.
+
+## Testing on devices
+
+The full checklist for iPhone and iPad is in [docs/device-test.md](docs/device-test.md).
 
 ## M1 acceptance test on real devices
 

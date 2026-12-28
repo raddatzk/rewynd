@@ -52,6 +52,22 @@ public enum RewyndNetwork {
     }
 }
 
+/// Why discovery or listening does not work, as far as the app can tell.
+public enum NetworkProblem: Hashable, Sendable {
+    /// The user did not allow local network access (Settings › Privacy › Local Network).
+    case localNetworkDenied
+    case other(String)
+
+    public init(_ error: NWError) {
+        // kDNSServiceErr_PolicyDenied: local network access is not allowed for this app.
+        if case .dns(let code) = error, code == -65570 {
+            self = .localNetworkDenied
+        } else {
+            self = .other(error.localizedDescription)
+        }
+    }
+}
+
 /// A TCP connection that sends and receives `WireMessage`s.
 ///
 /// Events are delivered on the connection's private queue, in order. After `.closed`
