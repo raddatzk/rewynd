@@ -54,6 +54,8 @@ public final class CameraLink: Sendable {
         var outgoing = OutgoingStream()
         var pacer = SendPacer()
         var stopped = false
+        /// The app is in the background: no connection and no retries until `resume()`.
+        var paused = false
         var statistics = Statistics()
         var status: CameraStatus = .running
         var handshakeTimeouts = 0
@@ -107,6 +109,36 @@ public final class CameraLink: Sendable {
             return state.connection
         }
         connection?.cancel()
+    }
+
+    /// The app goes to the background (e.g. the iPhone is locked). iOS would suspend the connection
+    /// anyway, so tell the monitor and close it cleanly; nothing retries until `resume()`.
+    public func pause() {
+        let connection = state.withLock { state -> MessageConnection? in
+            guard !state.stopped, !state.paused else { return nil }
+            state.paused = true
+            defer {
+                state.connection = nil
+                state.isReady = false
+            }
+            return state.isReady ? state.connection : nil
+        }
+        guard let connection else { return }
+        connection.send(.status(.interrupted))
+        // Give the status a moment to go out before closing.
+        queue.asyncAfter(deadline: .now() + .milliseconds(200)) { connection.cancel() }
+    }
+
+    /// The app is back in front: connect again right away instead of waiting for the retry delay.
+    public func resume() {
+        let shouldConnect = state.withLock { state -> Bool in
+            guard !state.stopped else { return false }
+            state.paused = false
+            return state.connection == nil
+        }
+        if shouldConnect {
+            queue.async { self.connect() }
+        }
     }
 
     public var credential: Credential {
@@ -166,7 +198,8 @@ public final class CameraLink: Sendable {
 
     private func connect() {
         let prepared = state.withLock { state -> (MessageConnection, Bool)? in
-            guard !state.stopped else { return nil }
+            // A pending retry after resume() or a second resume() must not open a second connection.
+            guard !state.stopped, !state.paused, state.connection == nil else { return nil }
             let key: (Data, String)
             let wantsPairing: Bool
             switch state.credential {
@@ -251,7 +284,7 @@ public final class CameraLink: Sendable {
                 guard state.connection === connection else { return false }
                 state.connection = nil
                 state.isReady = false
-                return !state.stopped
+                return !state.stopped && !state.paused
             }
             guard shouldRetry else { return }
             handler(.disconnected(reason: reason))

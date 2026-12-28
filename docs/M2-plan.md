@@ -16,7 +16,8 @@ devices come last and wait for that test.
 | 1. Loop, scrubbing, speeds | Done, unit-tested, checked in the simulator |
 | 2. Pairing and TLS | Done, tested over localhost and real Bonjour; checked in the simulator |
 | 3. App | Done; QR scanning itself still needs a real camera |
-| 4. Device-dependent parts | Waiting for the M1 device test |
+| 4a. Reconnect after locking | Built; checked in the simulator (Home button on camera and monitor); needs a device check |
+| 4b. Bitrate, rotation, peer-to-peer tuning | Waiting for the M1 device test |
 
 Changes against the plan below:
 - Paired cameras no longer connect on their own. Tapping a monitor makes it light up full
@@ -46,6 +47,13 @@ Fixed after a code review (each with a regression test where the package can rep
 - After memory warnings the buffer still holds 135 s at the measured bit rate.
 - Smaller fixes: loop clip with equal playout times, events of a replaced link, TLS errors after
   the handshake no longer count as a rejected key.
+
+Locking and background:
+- Camera to background (lock, Home): it sends "paused", closes cleanly within a short background
+  task and does not retry; back in front it reconnects at once and asks for a keyframe. The monitor
+  shows "paused, comes back by itself" instead of "connection lost"; the delayed view shows the gap.
+- Monitor back in front: it starts a fresh listener, since iOS may have suspended or torn down the
+  old one; a failed listener also restarts by itself with back-off. Connected cameras stay up.
 
 ## 1. Loop, scrubbing, slow motion (`Buffer`) — no devices needed
 

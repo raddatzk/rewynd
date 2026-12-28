@@ -16,6 +16,8 @@ final class MonitorModel {
         case waiting
         case connected(String)
         case lost(String, reason: String?)
+        /// The camera said it pauses (e.g. iPhone locked) and closed; it comes back by itself.
+        case paused(String)
     }
 
     /// What the monitor shows when not looping.
@@ -82,6 +84,7 @@ final class MonitorModel {
     @ObservationIgnored private var lastDisplayedFrames = 0
     @ObservationIgnored private var lastStoredFrames = 0
     @ObservationIgnored private var identifyTask: Task<Void, Never>?
+    @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
 
     init() {
         let id = DeviceIdentity.id()
@@ -128,6 +131,12 @@ final class MonitorModel {
                 self?.refreshStatistics()
             }
         }
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // iOS may have suspended or torn down the listener while the iPad was locked.
+            MainActor.assumeIsolated { self?.receiver?.resume() }
+        }
         memoryObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -142,6 +151,9 @@ final class MonitorModel {
         statisticsTask?.cancel()
         if let memoryObserver {
             NotificationCenter.default.removeObserver(memoryObserver)
+        }
+        if let foregroundObserver {
+            NotificationCenter.default.removeObserver(foregroundObserver)
         }
         store.removeAll()
     }
@@ -225,7 +237,8 @@ final class MonitorModel {
             cameraInterrupted = status == .interrupted
         case .cameraDisconnected(let reason):
             if case .connected(let name) = cameraState {
-                cameraState = .lost(name, reason: reason)
+                // A camera that announced a pause and then closed is not lost: it comes back.
+                cameraState = cameraInterrupted ? .paused(name) : .lost(name, reason: reason)
             }
             cameraInterrupted = false
         case .failed(let reason):

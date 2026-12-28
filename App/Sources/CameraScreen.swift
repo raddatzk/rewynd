@@ -109,13 +109,14 @@ struct CameraScreen: View {
         case .connecting(let name): "Verbinde mit \(name) …"
         case .connected(let name): "Sendet an \(name)"
         case .reconnecting(let name, _): "Verbindung zu \(name) verloren, verbinde neu …"
+        case .paused(let name): "Pausiert, verbindet sich wieder mit \(name)"
         }
     }
 
     private var statusColor: Color {
         switch model.linkState {
         case .idle: .gray
-        case .searching, .connecting, .reconnecting: .orange
+        case .searching, .connecting, .reconnecting, .paused: .orange
         case .connected: .red
         }
     }

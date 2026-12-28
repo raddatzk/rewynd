@@ -123,6 +123,9 @@ struct MonitorScreen: View {
         if case .lost(let name, _) = model.cameraState {
             return "Verbindung zu \(name) verloren. Warte auf die Kamera …"
         }
+        if case .paused(let name) = model.cameraState {
+            return "„\(name)“ ist pausiert, z. B. weil das iPhone gesperrt ist. Sie verbindet sich von selbst wieder."
+        }
         if model.cameraInterrupted {
             return "Kamera pausiert, z. B. weil die App im Hintergrund ist."
         }

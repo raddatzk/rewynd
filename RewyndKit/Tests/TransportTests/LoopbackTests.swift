@@ -384,6 +384,72 @@ struct LoopbackTests {
         #expect(camera.monitor.name == "a")
     }
 
+    @Test func pauseTellsTheMonitorAndResumeComesBackAtOnce() async throws {
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: InMemoryPairingStore())
+        defer { receiver.stop() }
+        let cameraLog = EventLog<CameraLink.Event>()
+        let camera = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: cameraLog)
+        defer { camera.stop() }
+
+        // The iPhone is locked.
+        camera.pause()
+        #expect(await monitorLog.wait { $0.contains { if case .cameraStatus(.interrupted) = $0 { true } else { false } } })
+        #expect(await monitorLog.wait { $0.cameraLeft })
+        // Nothing retries while in the background.
+        try await Task.sleep(for: .seconds(3))
+        #expect(cameraLog.connectedCount() == 1)
+        #expect(monitorLog.connectedCount() == 1)
+
+        // Unlocked: back without waiting for the retry delay.
+        let resumed = ContinuousClock.now
+        camera.resume()
+        #expect(await cameraLog.wait { $0.connectedCount() == 2 })
+        #expect(ContinuousClock.now - resumed < .seconds(1.5))
+        #expect(await monitorLog.wait { $0.connectedCount() == 2 })
+
+        // And it streams again.
+        camera.send(sample(0))
+        #expect(await monitorLog.wait { $0.samples.contains { $0.sequence == 0 } })
+    }
+
+    @Test func resumeTwiceOpensOneConnection() async throws {
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: InMemoryPairingStore())
+        defer { receiver.stop() }
+        let cameraLog = EventLog<CameraLink.Event>()
+        let camera = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: cameraLog)
+        defer { camera.stop() }
+        camera.pause()
+        #expect(await monitorLog.wait { $0.cameraLeft })
+        camera.resume()
+        camera.resume()
+        #expect(await cameraLog.wait { $0.connectedCount() == 2 })
+        try await Task.sleep(for: .seconds(3))
+        #expect(cameraLog.connectedCount() == 2)
+        #expect(monitorLog.connectedCount() == 2)
+    }
+
+    @Test func monitorRefreshKeepsTheCameraAndAcceptsNewOnes() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        let camera = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: EventLog())
+        defer { camera.stop() }
+
+        // The iPad comes back from being locked.
+        receiver.resume()
+        try await Task.sleep(for: .milliseconds(500))
+        camera.send(sample(0))
+        #expect(await monitorLog.wait { $0.samples.contains { $0.sequence == 0 } })
+        #expect(!monitorLog.cameraLeft)
+
+        // New connections are accepted by the fresh listener.
+        let other = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: EventLog())
+        other.stop()
+    }
+
     /// Far more than the network queue may hold: frames are dropped, but only in a way
     /// that leaves every received frame decodable.
     @Test func floodingDropsWholeRunsUntilAKeyframe() async throws {

@@ -118,6 +118,11 @@ public final class MonitorReceiver: Sendable {
         connections.forEach { $0.cancel() }
     }
 
+    /// The app is back in the foreground: make sure the monitor is listening and advertised again.
+    public func resume() {
+        state.withLock { $0.listener }?.refresh()
+    }
+
     /// Asks the camera for a keyframe, e.g. after frames had to be dropped.
     public func requestKeyframe() {
         state.withLock { $0.camera }?.send(.requestKeyframe)

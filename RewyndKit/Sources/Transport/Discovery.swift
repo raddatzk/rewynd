@@ -139,6 +139,13 @@ public final class MonitorListener: Sendable {
         replaceListener()
     }
 
+    /// Start a fresh listener with the same keys and name, e.g. when the app comes back to the
+    /// foreground and iOS may have suspended or torn down the old one. Connections stay up.
+    public func refresh() {
+        state.withLock { $0.configVersion += 1 }
+        replaceListener()
+    }
+
     /// Advertise a new name or colour.
     public func update(advertisement: MonitorAdvertisement) {
         state.withLock {
@@ -220,7 +227,21 @@ public final class MonitorListener: Sendable {
                     self.restart(attempt: attempt + 1)
                 }
             case .failed(let error):
+                // E.g. iOS tore the listener down while the app was in the background. Try again,
+                // backing off, so the monitor comes back without the user doing anything.
                 handler?(.failed(error.localizedDescription))
+                let retry = self.state.withLock { state -> Bool in
+                    guard !state.stopped, state.listener === listener, !state.restartPending else { return false }
+                    state.restartPending = true
+                    return true
+                }
+                guard retry else { return }
+                listener.stateUpdateHandler = nil
+                listener.cancel()
+                let delay = min(1 << min(attempt, 4), 10)
+                self.queue.asyncAfter(deadline: .now() + .seconds(delay)) {
+                    self.restart(attempt: attempt + 1)
+                }
             default:
                 break
             }

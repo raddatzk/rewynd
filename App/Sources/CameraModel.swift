@@ -28,6 +28,8 @@ final class CameraModel {
         case connecting(String)
         case connected(String)
         case reconnecting(String, reason: String?)
+        /// The app is in the background (e.g. the iPhone is locked); reconnects on return.
+        case paused(String)
     }
 
     private(set) var monitors: [DiscoveredMonitor] = []
@@ -67,6 +69,7 @@ final class CameraModel {
     @ObservationIgnored private var scanFilter = ScannedCodeFilter()
     /// Identifies the current link, so events from a stopped one are ignored.
     @ObservationIgnored private var linkToken = UUID()
+    @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
     init() {
         #if targetEnvironment(simulator)
@@ -87,6 +90,7 @@ final class CameraModel {
     }
 
     func start() async {
+        observeLifecycle()
         startBrowsing()
         await startSource()
         statisticsTask = Task { [weak self] in
@@ -99,6 +103,8 @@ final class CameraModel {
     }
 
     func stop() {
+        lifecycleObservers.forEach(NotificationCenter.default.removeObserver)
+        lifecycleObservers = []
         endLink()
         browser?.stop()
         browser = nil
@@ -244,6 +250,38 @@ final class CameraModel {
         connect(to: monitor, credential: .pairing(code))
     }
 
+    private func observeLifecycle() {
+        guard lifecycleObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        lifecycleObservers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                                     queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.enterBackground() }
+        })
+        lifecycleObservers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
+                                                     queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.enterForeground() }
+        })
+    }
+
+    /// iOS suspends the app shortly after it leaves the screen. Tell the monitor and close
+    /// cleanly, with a little background time so the message goes out.
+    private func enterBackground() {
+        guard let link = slot.link else { return }
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Pause stream")
+        link.pause()
+        linkState = .paused(link.monitor.name)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            UIApplication.shared.endBackgroundTask(task)
+        }
+    }
+
+    private func enterForeground() {
+        guard let link = slot.link, case .paused(let name) = linkState else { return }
+        linkState = .reconnecting(name, reason: nil)
+        encoder.requestKeyframe()
+        link.resume()
+    }
+
     /// A renamed monitor shows up under a new Bonjour name: keep the link and the confirmation on it.
     private func followRenamedMonitors() {
         if let link = slot.link, let id = link.monitor.monitorID,
@@ -357,7 +395,7 @@ final class CameraModel {
             refreshKnownMonitors()
             endLink()
         case .notAnswering:
-            pairingMessage = "\(monitor.name) antwortet nicht. Falls der Monitor diese Kamera vergessen hat, bitte den QR-Code neu scannen."
+            pairingMessage = "\(monitor.name) antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen."
         case .disconnected(let reason):
             linkState = .reconnecting(monitor.name, reason: reason)
             updateScanning()
