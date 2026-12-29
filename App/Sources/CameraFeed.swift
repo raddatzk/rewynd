@@ -187,17 +187,22 @@ final class LocalCamera {
     }
 
     let side: CameraSide
+    /// The rate in use; after `start()` the one the camera actually does.
+    private(set) var framesPerSecond: Int
+    /// The rates this camera can do, after `start()`.
+    private(set) var frameRates = CameraCapture.frameRates
     private let encoder: HEVCEncoder
     private let events: @MainActor @Sendable (CameraCapture.Event) -> Void
     private var capture: CameraCapture?
     private var synthetic: SyntheticVideoSource?
 
-    init(side: CameraSide, store: StreamStore, bitRate: Int,
+    init(side: CameraSide, framesPerSecond: Int, store: StreamStore, bitRate: Int,
          events: @escaping @MainActor @Sendable (CameraCapture.Event) -> Void) {
         self.side = side
+        self.framesPerSecond = framesPerSecond
         self.events = events
         let clock = SystemClock()
-        encoder = HEVCEncoder(settings: .init(averageBitRate: bitRate)) { sample in
+        encoder = HEVCEncoder(settings: .init(framesPerSecond: framesPerSecond, averageBitRate: bitRate)) { sample in
             store.append(sample, arrival: clock.now())
         }
     }
@@ -206,19 +211,47 @@ final class LocalCamera {
     func start() async throws {
         let encoder = encoder
         #if targetEnvironment(simulator)
-        let source = SyntheticVideoSource(width: 1280, height: 720, name: Self.name)
-        synthetic = source
-        source.start { frame in encoder.encode(frame) }
+        startSynthetic()
         #else
         guard await CameraCapture.requestAccess() else { throw CameraCapture.CaptureError.accessDenied }
         let events = events
-        let capture = CameraCapture(position: side == .front ? .front : .back,
+        let capture = CameraCapture(position: side == .front ? .front : .back, framesPerSecond: framesPerSecond,
                                     frames: { frame in encoder.encode(frame) },
                                     events: { event in Task { @MainActor in events(event) } })
         try capture.configure()
         self.capture = capture
+        frameRates = capture.supportedFrameRates
+        framesPerSecond = capture.framesPerSecond
+        encoder.setFramesPerSecond(framesPerSecond)
         capture.start()
         #endif
+    }
+
+    private func startSynthetic() {
+        let encoder = encoder
+        let source = SyntheticVideoSource(width: 1280, height: 720, framesPerSecond: framesPerSecond, name: Self.name)
+        synthetic = source
+        source.start { frame in encoder.encode(frame) }
+    }
+
+    /// Switches the rate while running, without a new tile or a gap in the recording.
+    /// `done` gets the rate in use.
+    func setFramesPerSecond(_ rate: Int, done: @escaping @MainActor @Sendable (Int) -> Void) {
+        guard frameRates.contains(rate), rate != framesPerSecond else { return }
+        if let capture {
+            capture.setFramesPerSecond(rate) { [weak self] actual in
+                guard let self else { return }
+                self.framesPerSecond = actual
+                self.encoder.setFramesPerSecond(actual)
+                done(actual)
+            }
+        } else if synthetic != nil {
+            synthetic?.stop()
+            framesPerSecond = rate
+            encoder.setFramesPerSecond(rate)
+            startSynthetic()
+            done(rate)
+        }
     }
 
     func setBitRate(_ bitRate: Int) {

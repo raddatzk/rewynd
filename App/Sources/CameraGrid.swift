@@ -150,6 +150,10 @@ struct CameraTile: View {
                    systemImage: "arrow.triangle.2.circlepath.camera") {
                 model.ownCameraSide = model.ownCameraSide == .front ? .back : .front
             }
+            if model.ownCameraFrameRates.count > 1 {
+                OwnFrameRatePicker(model: model)
+                    .pickerStyle(.menu)
+            }
             Button("Turn Off", systemImage: "video.slash") { model.setOwnCamera(false) }
         case .test:
             Button("Remove", systemImage: "xmark.circle") {

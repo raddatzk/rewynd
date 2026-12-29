@@ -340,6 +340,9 @@ private struct MonitorSettings: View {
                             Text("Back").tag(CameraSide.back)
                         }
                         .pickerStyle(.segmented)
+                        if model.ownCameraFrameRates.count > 1 {
+                            OwnFrameRatePicker(model: model)
+                        }
                     }
                 } header: {
                     Text(LocalCamera.name)
@@ -349,7 +352,7 @@ private struct MonitorSettings: View {
                     } else if !model.usesOwnCamera && model.freeSlots == 0 {
                         Text("All \(MonitorReceiver.maximumCameras) places are taken.")
                     } else {
-                        Text("Front films you while you watch. Back when someone else holds the device and films you.")
+                        Text("Front films you while you watch. Back when someone else holds the device and films you. 60 fps is smoother but uses more battery.")
                     }
                 }
                 Section("Add camera") {
@@ -683,5 +686,21 @@ private struct SaveButton: View {
 
     private func size(of feeds: [CameraFeed]) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(model.saveSize(of: feeds)), countStyle: .file)
+    }
+}
+
+/// 30 or 60 fps for this device's own camera; in the settings and in its tile's menu.
+struct OwnFrameRatePicker: View {
+    var model: MonitorModel
+
+    var body: some View {
+        Picker(selection: Binding(get: { model.ownCameraFramesPerSecond },
+                                  set: { model.setOwnCameraFramesPerSecond($0) })) {
+            ForEach(model.ownCameraFrameRates, id: \.self) { rate in
+                Text("\(rate) fps").tag(rate)
+            }
+        } label: {
+            Label("Frame rate", systemImage: "speedometer")
+        }
     }
 }

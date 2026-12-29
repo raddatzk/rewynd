@@ -123,6 +123,25 @@ final class MonitorModel {
     }
     /// Why the own camera could not be turned on.
     private(set) var ownCameraProblem: String?
+    /// The own camera's rate in use (the chosen one where the camera can do it). The choice is remembered.
+    private(set) var ownCameraFramesPerSecond = MonitorModel.storedOwnFrameRate
+    /// The rates the own camera can do; known once it runs.
+    private(set) var ownCameraFrameRates = CameraCapture.frameRates
+    private static let ownFrameRateKey = "ownCameraFramesPerSecond"
+    private static var storedOwnFrameRate: Int {
+        let stored = UserDefaults.standard.integer(forKey: ownFrameRateKey)
+        return CameraCapture.frameRates.contains(stored) ? stored : CameraCapture.frameRates[0]
+    }
+
+    /// 60 fps makes slow motion of the own camera smoother; 30 fps keeps the device cooler.
+    func setOwnCameraFramesPerSecond(_ rate: Int) {
+        guard ownCameraFrameRates.contains(rate) else { return }
+        UserDefaults.standard.set(rate, forKey: Self.ownFrameRateKey)
+        ownCameraFramesPerSecond = rate
+        localCamera?.setFramesPerSecond(rate) { [weak self] actual in
+            self?.ownCameraFramesPerSecond = actual
+        }
+    }
 
     /// Videos saved so far of the ones asked for, while saving.
     private(set) var saveProgress: (done: Int, total: Int)?
@@ -353,7 +372,8 @@ final class MonitorModel {
         localCamera?.stop()
         let store = registry.store(for: LocalCamera.id)
         store.markDiscontinuity()
-        let camera = LocalCamera(side: ownCameraSide, store: store, bitRate: currentBitRate(adding: hasTile ? 0 : 1)) {
+        let camera = LocalCamera(side: ownCameraSide, framesPerSecond: Self.storedOwnFrameRate, store: store,
+                                 bitRate: currentBitRate(adding: hasTile ? 0 : 1)) {
             [weak self] event in self?.handleLocalCapture(event)
         }
         localCamera = camera
@@ -364,6 +384,10 @@ final class MonitorModel {
         Task { [weak self] in
             do {
                 try await camera.start()
+                guard let self, self.localCamera === camera else { return }
+                // The other side may not do 60 fps: show what it really films at.
+                self.ownCameraFrameRates = camera.frameRates
+                self.ownCameraFramesPerSecond = camera.framesPerSecond
             } catch {
                 guard let self, self.localCamera === camera else { return }
                 self.remove(LocalCamera.id)

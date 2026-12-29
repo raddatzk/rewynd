@@ -45,11 +45,12 @@ final class CameraModel {
     private(set) var statistics = CameraLink.Statistics()
     private(set) var capture: CameraCapture?
     let usesTestSource: Bool
-    /// The rate in use. The choice is remembered for the next start.
+    /// The rate in use. The choice is remembered per monitor, and the last one for the next start.
     private(set) var framesPerSecond: Int
     /// The rates this camera can do; the choice is only offered with more than one.
     private(set) var frameRates: [Int] = [30]
     private static let frameRateKey = "cameraFramesPerSecond"
+    private static let monitorFrameRatesKey = "cameraFramesPerSecondByMonitor"
 
     /// A paired monitor the user tapped; connecting waits for their confirmation.
     struct Confirmation: Identifiable, Equatable {
@@ -223,9 +224,30 @@ final class CameraModel {
     }
 
     /// 60 fps makes motion and slow motion smoother; 30 fps saves battery and keeps the device cooler.
+    /// Remembered for the monitor connected now, so it is chosen again when connecting to it.
     func setFramesPerSecond(_ rate: Int) {
-        guard rate != framesPerSecond, frameRates.contains(rate) else { return }
+        guard frameRates.contains(rate) else { return }
         UserDefaults.standard.set(rate, forKey: Self.frameRateKey)
+        if let id = slot.link?.monitor.monitorID {
+            var rates = Self.monitorFrameRates
+            rates[id] = rate
+            UserDefaults.standard.set(rates, forKey: Self.monitorFrameRatesKey)
+        }
+        switchFrameRate(to: rate)
+    }
+
+    private static var monitorFrameRates: [String: Int] {
+        UserDefaults.standard.dictionary(forKey: monitorFrameRatesKey) as? [String: Int] ?? [:]
+    }
+
+    /// The rate last used with this monitor, if any and if this camera can do it.
+    private func rememberedFrameRate(for monitor: DiscoveredMonitor) -> Int? {
+        guard let id = monitor.monitorID, let rate = Self.monitorFrameRates[id], frameRates.contains(rate) else { return nil }
+        return rate
+    }
+
+    private func switchFrameRate(to rate: Int) {
+        guard rate != framesPerSecond else { return }
         if let capture {
             capture.setFramesPerSecond(rate) { [weak self] actual in
                 self?.applied(framesPerSecond: actual)
@@ -267,6 +289,9 @@ final class CameraModel {
         }
         linkToken = token
         slot.link = link
+        if let rate = rememberedFrameRate(for: monitor) {
+            switchFrameRate(to: rate)
+        }
         linkState = .connecting(monitor.name)
         link.start()
         updateScanning()

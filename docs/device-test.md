@@ -60,6 +60,8 @@ Run each for 30 minutes in Delay 20 s with the diagnostics panel open (ⓘ on th
 - [ ] Replay at 60 fps: ¼× slow motion is visibly smoother; one frame back/forward moves by half as much. A saved video plays at real speed.
 - [ ] Back camera and front camera at 60 fps; quit and reopen the app: 60 fps is still chosen.
 - [ ] 15 minutes at 60 fps: does the iPhone get warm, does the stream stay smooth?
+- [ ] Per monitor: connect to monitor A, choose 60 fps; disconnect, choose 30 fps; connect to A again: the camera goes back to 60 fps. A monitor never used with 60 keeps the rate chosen last.
+- [ ] Monitor's own camera: Settings › Dieses iPad › Bildrate and the tile's long press › Bildrate switch between 30 and 60 fps without a new tile; diagnostics show the rate; the choice stays after reopening the app. Switching front/back keeps it where that side can do it.
 
 ## Accessibility
 - [ ] Settings › Accessibility › Display & Text Size › Color Filters › Grayscale: modes and states still readable.

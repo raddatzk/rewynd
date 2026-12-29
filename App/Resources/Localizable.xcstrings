@@ -731,12 +731,12 @@
         }
       }
     },
-    "Front films you while you watch. Back when someone else holds the device and films you.": {
+    "Front films you while you watch. Back when someone else holds the device and films you. 60 fps is smoother but uses more battery.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt."
+            "value": "Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt. 60 fps ist flüssiger, braucht aber mehr Akku."
           }
         }
       }
