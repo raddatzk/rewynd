@@ -48,6 +48,8 @@ public final class MonitorReceiver: Sendable {
         var color: String
         /// Places taken by cameras on this device (its own camera, test pictures).
         var localCameras = 0
+        /// Taken off while not connected (paused, lost): told so when they come back.
+        var dismissed: Set<String> = []
         /// Key behind the QR code. New per session and after every pairing.
         var pairingKey = PairingKeys.random()
     }
@@ -165,6 +167,7 @@ public final class MonitorReceiver: Sendable {
         store.forgetAllCameras()
         let (listener, cameras, pending) = state.withLock { state in
             defer {
+                state.dismissed = []
                 state.cameras = [:]
                 state.pending = [:]
             }
@@ -180,14 +183,21 @@ public final class MonitorReceiver: Sendable {
 
     /// Takes a connected camera off. It stays paired, but does not reconnect until someone
     /// starts it again on the camera.
+    /// A paused or lost camera is told when it comes back, and stops there.
     public func disconnect(cameraID: String) {
-        dismiss(cameraID, forgotten: false)
+        let connected = state.withLock { state -> Bool in
+            if state.cameras[cameraID] != nil { return true }
+            state.dismissed.insert(cameraID)
+            return false
+        }
+        if connected { dismiss(cameraID, forgotten: false) }
     }
 
     /// Deletes one paired camera's key and cuts it off if it is connected. It needs to scan the
     /// QR code again; the other cameras stay as they are.
     public func forgetCamera(_ cameraID: String) {
         store.forgetCamera(cameraID)
+        state.withLock { _ = $0.dismissed.remove(cameraID) }
         state.withLock { $0.listener }?.update(keys: acceptedKeys())
         dismiss(cameraID, forgotten: true)
     }
@@ -275,6 +285,13 @@ public final class MonitorReceiver: Sendable {
             // Only IDs this monitor gave out are slots.
             state.withLock { $0.pending[ObjectIdentifier(connection)] = nil }
             connection.cancel()
+            return
+        }
+        if let claimedID, state.withLock({ $0.dismissed.remove(claimedID) != nil }) {
+            // Taken off while it was away: it stops until someone connects it again on the camera.
+            state.withLock { $0.pending[ObjectIdentifier(connection)] = nil }
+            connection.send(.dismissed(forgotten: false))
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(500)) { connection.cancel() }
             return
         }
         enum Admission { case replaces(MessageConnection), new, full }

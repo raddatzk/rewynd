@@ -95,9 +95,7 @@ struct CameraTile: View {
         ZStack(alignment: .topLeading) {
             PlayerSurface(player: feed.player, rotation: feed.report.rotation)
             if !isAlone, let note = FeedNote(feed: feed) {
-                TileNote(note: note) {
-                    withAnimation(.snappy) { model.remove(feed.id) }
-                }
+                TileNote(note: note, action: noteAction)
             }
             if showsLabel, !isAlone {
                 TileLabel(feed: feed)
@@ -125,6 +123,20 @@ struct CameraTile: View {
         }
     }
 
+    /// The button on a paused or lost tile: free the place.
+    private var noteAction: TileNote.Action? {
+        switch feed.kind {
+        case .remote:
+            TileNote.Action(title: String(localized: "Trennen")) {
+                withAnimation(.snappy) { model.disconnect(feed.id) }
+            }
+        case .local:
+            TileNote.Action(title: String(localized: "Ausschalten")) { model.setOwnCamera(false) }
+        case .test:
+            nil
+        }
+    }
+
     /// Long press on a tile, also full screen, and VoiceOver's actions.
     @ViewBuilder private var actions: some View {
         switch feed.kind {
@@ -139,15 +151,9 @@ struct CameraTile: View {
                 withAnimation(.snappy) { model.remove(feed.id) }
             }
         case .remote:
-            if feed.connection.isLost {
-                Button("Entfernen", systemImage: "xmark.circle") {
-                    withAnimation(.snappy) { model.remove(feed.id) }
-                }
-            }
-            if feed.connection == .connected {
-                Button("Trennen", systemImage: "bolt.horizontal.circle") {
-                    withAnimation(.snappy) { model.disconnect(feed.id) }
-                }
+            // Also when paused or lost: the place is freed, the pairing stays.
+            Button("Trennen", systemImage: "bolt.horizontal.circle") {
+                withAnimation(.snappy) { model.disconnect(feed.id) }
             }
             Button("Vergessen …", systemImage: "trash", role: .destructive) { confirmsForget = true }
         }
@@ -228,10 +234,15 @@ struct FeedNote {
     }
 }
 
-/// A note across a tile; a lost camera's tile can be taken away.
+/// A note across a tile; a paused or lost camera's place can be freed from it.
 private struct TileNote: View {
+    struct Action {
+        var title: String
+        var perform: () -> Void
+    }
+
     var note: FeedNote
-    var remove: () -> Void
+    var action: Action?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -239,8 +250,8 @@ private struct TileNote: View {
             Text(note.text)
                 .font(.footnote)
                 .multilineTextAlignment(.center)
-            if note.kind == .lost {
-                Button("Entfernen", role: .destructive, action: remove)
+            if note.kind != .waiting, let action {
+                Button(action.title, action: action.perform)
                     .buttonStyle(.bordered)
                     .font(.footnote.weight(.semibold))
             }

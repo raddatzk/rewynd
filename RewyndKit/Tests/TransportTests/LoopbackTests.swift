@@ -638,6 +638,40 @@ struct LoopbackTests {
         #expect(await monitorLog.wait { _ in receiver.connectedCameraIDs == [firstID, secondID] })
     }
 
+    @Test func pausedCameraDisconnectedWhileAwayStopsWhenItComesBack() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        let cameraStore = InMemoryPairingStore()
+        let cameraLog = EventLog<CameraLink.Event>()
+        let camera = try await pairedCamera(port: port, receiver: receiver, store: cameraStore, log: cameraLog)
+        defer { camera.stop() }
+        let cameraID = try #require(cameraStore.knownMonitors().first?.cameraID)
+
+        // Locked: the place is taken off at the monitor while the iPhone is away.
+        camera.pause()
+        #expect(await monitorLog.wait { $0.cameraLeft })
+        receiver.disconnect(cameraID: cameraID)
+
+        // Unlocked: told it was disconnected, and it stays away, still paired.
+        camera.resume()
+        #expect(await cameraLog.wait { _ in self.dismissal(cameraLog) == false })
+        try await Task.sleep(for: .seconds(2))
+        #expect(cameraLog.connectedCount() == 1)
+        #expect(receiver.connectedCameraIDs.isEmpty)
+        #expect(monitorStore.knownCameras().map(\.cameraID) == [cameraID])
+        let known = try #require(cameraStore.knownMonitors().first)
+
+        // Connected again on the camera: back without the code.
+        let againLog = EventLog<CameraLink.Event>()
+        let again = link(to: port, credential: .known(known), store: cameraStore, log: againLog)
+        again.start()
+        defer { again.stop() }
+        #expect(await againLog.wait { $0.connectedCount() == 1 })
+        #expect(await monitorLog.wait { _ in receiver.connectedCameraIDs == [cameraID] })
+    }
+
     @Test func forgettingOneCameraLeavesTheOthersPaired() async throws {
         let monitorStore = InMemoryPairingStore()
         let monitorLog = EventLog<MonitorReceiver.Event>()

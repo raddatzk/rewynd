@@ -37,7 +37,8 @@ Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the m
 - [ ] Tap a tile: it grows to full screen, the grid button (top left) goes back.
 - [ ] Replay in the grid: all tiles show the same moment (compare the clocks of the test pictures).
 - [ ] Two or three real cameras: all stream at once; diagnostics show each camera's fps.
-- [ ] Disconnect one camera: its tile says the connection was lost, the others keep running; "Entfernen" takes the tile away.
+- [ ] Disconnect one camera: its tile says the connection was lost, the others keep running; "Trennen" on the tile frees the place, and when that iPhone comes back it says it was disconnected and stays away until connected on the iPhone.
+- [ ] Lock an iPhone: its tile says paused; "Trennen" (button on the tile, long press, or settings list) frees the place. Unlocked, the iPhone says it was disconnected, is still paired and comes back with one tap on the monitor.
 - [ ] Long press a tile, in the grid and full screen: "Trennen" and "Vergessen …". Trennen: the tile goes, the iPhone says the monitor disconnected it and does not reconnect by itself; tapping the monitor on the iPhone brings it back. Vergessen asks first, then the iPhone says it needs the QR code again.
 - [ ] Settings › Gekoppelte Kameras: each paired camera with "Verbunden"/"Nicht verbunden"; swipe left or the ••• button for "Trennen" and "Vergessen". Forgetting one leaves the others paired.
 - [ ] Settings › Dieses iPad › "Eigene Kamera mitnutzen": the iPad asks for camera access once, then shows itself as a tile. Front is not mirrored (raise your right hand: it is on the left of the picture, as on the iPhone cameras). Long press → switch to the back camera: the tile stays, the picture restarts. With the own camera on, only three iPhones fit. Split View or Stage Manager: the tile says the camera is paused. Ten minutes with the own camera and two iPhones: is the iPad getting warm?

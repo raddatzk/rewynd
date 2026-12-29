@@ -44,7 +44,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 - Replay is the second step of the delay, not a mode of its own: exercise until an attempt felt right, then look at it.
 - Replay controls, top to bottom: back to the delay, single frame back/forward, play/pause, auto-replay (repeat or stop at the end), 0.25x to 2x; below them a filmstrip of the 2 × X seconds with handles for start and end and the playhead on it. The start handle begins in the middle.
 - "Back to the delay" ends the replay; the delayed picture continues without a gap.
-- Grid: 1 to 4 cameras. The number of columns is the one that shows the pictures largest (2×2 on a landscape iPad, rows on top of each other in portrait). A camera that drops keeps its tile until it comes back or is removed.
+- Grid: 1 to 4 cameras. The number of columns is the one that shows the pictures largest (2×2 on a landscape iPad, rows on top of each other in portrait). A camera that drops or pauses keeps its tile until it comes back or is disconnected. Disconnecting frees the place and keeps the pairing; the camera comes back only when connected again on the iPhone. Forgetting also deletes the pairing.
 - In the grid the replay is synchronised: every camera freezes the same instants on the monitor's clock and all follow one playhead, so one attempt is seen from every angle.
 - The monitor's own camera can be one of the cameras (settings, front or back). Front: it films you while you watch. Back: someone else holds the monitor and films you, with the replay in their hands. It is encoded like an iPhone's and goes straight into the buffer, without the network, and it takes one of the four places. The front camera is not mirrored, so it matches the other angles.
 

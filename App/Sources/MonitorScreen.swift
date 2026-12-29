@@ -567,17 +567,18 @@ private struct KnownCameraRow: View {
     var forget: () -> Void
 
     var body: some View {
-        let connected = model.isConnected(camera.cameraID)
+        let feed = model.feeds.first { $0.id == camera.cameraID }
+        let onMonitor = feed != nil
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.name(of: camera))
-                Text(connected ? "Verbunden" : "Nicht verbunden")
+                Text(Self.status(of: feed))
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
             Menu {
-                if connected {
+                if onMonitor {
                     Button("Trennen", systemImage: "bolt.horizontal.circle") { model.disconnect(camera.cameraID) }
                 }
                 Button("Vergessen …", systemImage: "trash", role: .destructive, action: forget)
@@ -590,17 +591,26 @@ private struct KnownCameraRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityActions {
-            if connected {
+            if onMonitor {
                 Button("Trennen") { model.disconnect(camera.cameraID) }
             }
             Button("Vergessen", action: forget)
         }
         .swipeActions {
             Button("Vergessen", role: .destructive, action: forget)
-            if connected {
+            if onMonitor {
                 Button("Trennen") { model.disconnect(camera.cameraID) }
                     .tint(.gray)
             }
+        }
+    }
+
+    private static func status(of feed: CameraFeed?) -> String {
+        switch feed?.connection {
+        case .connected: String(localized: "Verbunden")
+        case .paused: String(localized: "Pausiert")
+        case .lost: String(localized: "Verbindung verloren")
+        case nil: String(localized: "Nicht verbunden")
         }
     }
 }
