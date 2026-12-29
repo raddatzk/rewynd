@@ -88,6 +88,15 @@ public final class StreamStore: Sendable {
         }
     }
 
+    /// The frames of the replay's selection, for saving: from the keyframe before the start
+    /// handle to the last frame before the end handle. Nil without a replay.
+    public var replaySelection: ReplaySelection? {
+        state.withLock { state in
+            guard let loop = state.loop else { return nil }
+            return ReplaySelection(clip: loop.clip, start: loop.state.rangeStart, end: loop.state.rangeEnd)
+        }
+    }
+
     public func setLoopRange(start: Duration, end: Duration) {
         state.withLock { $0.loop?.setRange(start: start, end: end) }
     }

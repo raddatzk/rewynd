@@ -108,6 +108,12 @@ final class MonitorModel {
     /// Why the own camera could not be turned on.
     private(set) var ownCameraProblem: String?
 
+    /// Videos saved so far of the ones asked for, while saving.
+    private(set) var saveProgress: (done: Int, total: Int)?
+    /// What saving did, shown for a few seconds.
+    private(set) var saveNote: String?
+    @ObservationIgnored private var saveNoteTask: Task<Void, Never>?
+
     @ObservationIgnored private let registry = StreamRegistry()
     @ObservationIgnored private let pairingStore: any PairingStore = KeychainPairingStore()
     @ObservationIgnored private let monitorID = DeviceIdentity.id()
@@ -433,6 +439,76 @@ final class MonitorModel {
     func setLoopAutoRepeat(_ autoRepeat: Bool) { feeds.forEach { $0.store.setLoopAutoRepeat(autoRepeat) } }
     func setLoopRange(start: Double, end: Double) {
         feeds.forEach { $0.store.setLoopRange(start: .seconds(start), end: .seconds(end)) }
+    }
+
+    // MARK: Saving
+
+    /// What "Sichern" saves without asking: the enlarged or only camera. Nil in the grid, where
+    /// the user picks, since several videos fill the storage quickly.
+    var saveTargetWithoutAsking: CameraFeed? {
+        focusedFeed
+    }
+
+    /// Estimated size of the selected part of these cameras' replays, in bytes.
+    func saveSize(of feeds: [CameraFeed]) -> Int {
+        feeds.reduce(0) { $0 + ($1.store.replaySelection?.byteCount ?? 0) }
+    }
+
+    /// Saves the selected part of the replay of these cameras into Photos, one video each.
+    func save(_ feeds: [CameraFeed]) {
+        guard saveProgress == nil, !feeds.isEmpty else { return }
+        // Taken now: the handles may move while the files are written.
+        let clock = SystemClock()
+        let jobs = feeds.compactMap { feed -> (ReplaySelection, Date)? in
+            guard let selection = feed.store.replaySelection else { return nil }
+            let age = clock.now() - selection.startPlayoutTime
+            return (selection, Date().addingTimeInterval(-(age / .seconds(1))))
+        }
+        guard !jobs.isEmpty else { return }
+        saveProgress = (0, jobs.count)
+        Task {
+            var saved = 0
+            var endedEarly = false
+            var failure: PhotoSaver.Failure?
+            if await PhotoSaver.requestAccess() {
+                for (selection, date) in jobs {
+                    do {
+                        endedEarly = try await PhotoSaver.save(selection, date: date) || endedEarly
+                        saved += 1
+                    } catch {
+                        failure = .failed
+                    }
+                    saveProgress = (saved, jobs.count)
+                }
+            } else {
+                failure = .denied
+            }
+            saveProgress = nil
+            showSaveNote(saved: saved, endedEarly: endedEarly, failure: failure)
+        }
+    }
+
+    private func showSaveNote(saved: Int, endedEarly: Bool, failure: PhotoSaver.Failure?) {
+        switch (saved, failure) {
+        case (_, .denied?):
+            saveNote = String(localized: "Kein Zugriff auf Fotos. In den Einstellungen unter Rewynd › Fotos erlauben.")
+        case (0, _):
+            saveNote = String(localized: "Das Video konnte nicht gesichert werden.")
+        case (_, .failed?):
+            saveNote = String(localized: "\(saved) Videos in Fotos gesichert, eins ging nicht.")
+        default:
+            saveNote = saved == 1 ? String(localized: "Video in Fotos gesichert.")
+                                  : String(localized: "\(saved) Videos in Fotos gesichert.")
+            if endedEarly {
+                saveNote! += " " + String(localized: "Die Kamera wurde dabei gedreht, deshalb ist ein Video kürzer.")
+            }
+        }
+        saveNoteTask?.cancel()
+        saveNoteTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.saveNote = nil
+        }
     }
 
     /// Frame steps follow the reference camera's frames; the others go to the same instant.

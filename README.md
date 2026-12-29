@@ -7,6 +7,8 @@ Current state: **M1** on `main` (one camera, one monitor, live or fixed 20 s del
 twice the delay with filmstrip, start/end handles, frame steps and 0.25x to 2x. See [docs/M2-plan.md](docs/M2-plan.md).
 **M3** in progress on `m3`: up to 4 cameras in a grid, tap to enlarge, synchronised replay, bit rate
 shared between cameras, test cameras in the settings. See [docs/M3-plan.md](docs/M3-plan.md).
+**M4** in progress on `m3`: replay selection saved to Photos without re-encoding, welcome screen with
+the three phases, switcher named Live | Delay X s | Replay. See [docs/M4-plan.md](docs/M4-plan.md).
 
 ## Layout
 
@@ -90,7 +92,7 @@ The full checklist for iPhone and iPad is in [docs/device-test.md](docs/device-t
 ## M1 acceptance test on real devices
 
 1. iPad: **Monitor**. iPhone: **Kamera**, tap the iPad in the list.
-2. Align the camera in **Live**, then switch to **−20 s**.
+2. Align the camera in **Live**, then switch to **Delay 20 s**.
 3. Tap the info button on the monitor: the panel shows buffer size, frame rates, dropped
    frames and the app's memory footprint.
 4. Let it run for 30 minutes. Memory must level off after about 3 minutes (the buffer is

@@ -17,9 +17,12 @@ enum Role: Hashable {
 
 struct RootView: View {
     @State private var role: Role?
+    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
 
     var body: some View {
         switch role {
+        case nil where !hasSeenWelcome:
+            WelcomeScreen { hasSeenWelcome = true }
         case nil:
             RolePicker(role: $role)
         case .camera:
@@ -32,6 +35,7 @@ struct RootView: View {
 
 struct RolePicker: View {
     @Binding var role: Role?
+    @State private var showsWelcome = false
 
     var body: some View {
         VStack(spacing: 32) {
@@ -46,10 +50,19 @@ struct RolePicker: View {
                 VStack(spacing: 20) { buttons }
             }
             .frame(maxWidth: 720)
+            Button {
+                showsWelcome = true
+            } label: {
+                Label("So funktioniert's", systemImage: "questionmark.circle")
+                    .font(.subheadline.weight(.semibold))
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
+        .fullScreenCover(isPresented: $showsWelcome) {
+            WelcomeScreen { showsWelcome = false }
+        }
     }
 
     @ViewBuilder private var buttons: some View {

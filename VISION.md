@@ -24,12 +24,13 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 
 ## Flow
 
-1. On the iPad, choose "Monitor". The first time, it asks for a name (e.g. "Gym left"). It then shows its name, its colour and a QR code.
-2. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own.
+1. On first launch a welcome screen explains the three phases: **Live** to set up the cameras, **Delay** to practise until an attempt feels right, **Replay** to look at it in detail and save it. It stays reachable from the role choice.
+2. On the iPad, choose "Monitor". The first time, it asks for a name (e.g. "Gym left"). It then shows its name, its colour and a QR code.
+3. On the iPhone, choose "Camera" and hold it up to the QR code. It pairs and connects on its own.
    A camera that was paired before lists the monitor by name and colour. Tapping it makes that monitor light up in its colour; the camera only connects after the user confirms it is the right one. With several monitors set up side by side, nothing connects to the wrong one by itself.
-3. The monitor shows the picture, initially live so the camera can be aligned.
-4. Set a delay. After an attempt, switch to the replay and watch it again, slower if needed.
-5. With additional cameras a grid appears. Tapping a tile enlarges it; a grid button goes back. The controls stay the same and act on all cameras.
+4. The monitor shows the picture, initially live so the camera can be aligned.
+5. Set a delay. After an attempt, switch to the replay and watch it again, slower if needed.
+6. With additional cameras a grid appears. Tapping a tile enlarges it; a grid button goes back. The controls stay the same and act on all cameras.
 
 ## Monitor features
 
@@ -40,10 +41,11 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 | Replay | The last 2 × X seconds up to now are frozen, also from the delay: the attempt made while the delay ran has not been on screen yet. The last X seconds, one attempt, are selected and play, starting at the picture the delay was showing; handles widen or narrow the part |
 
 - Delay: 5 to 120 seconds, default 20. The delay is the time an attempt takes, so the replay is derived from it.
-- The three modes are one switcher: Live | −X s | Replay. The selected part always shows the current mode.
+- The three modes are one switcher: Live | Delay X s | Replay, so every phase is named. The selected part always shows the current mode.
 - Replay is the second step of the delay, not a mode of its own: exercise until an attempt felt right, then look at it.
 - Replay controls, top to bottom: back to the delay, single frame back/forward, play/pause, auto-replay (repeat or stop at the end), 0.25x to 2x; below them a filmstrip of the 2 × X seconds with handles for start and end and the playhead on it. The start handle begins in the middle.
 - "Back to the delay" ends the replay; the delayed picture continues without a gap.
+- "Sichern" saves the selected part to Photos at real speed, without re-encoding: the camera's own frames go into the file. One camera shown: that one. In the grid it asks which cameras, with each one's size, since several videos fill the storage quickly; every camera becomes its own video, all starting at the same moment. Rewynd only asks to add to Photos, never to read.
 - Grid: 1 to 4 cameras. The number of columns is the one that shows the pictures largest, each counted with its own format (upright or landscape) (2×2 on a landscape iPad, rows on top of each other in portrait). A camera that drops or pauses keeps its tile until it comes back or is disconnected. Disconnecting frees the place and keeps the pairing; the camera comes back only when connected again on the iPhone. Forgetting also deletes the pairing.
 - In the grid the replay is synchronised: every camera freezes the same instants on the monitor's clock and all follow one playhead, so one attempt is seen from every angle.
 - The monitor's own camera can be one of the cameras (settings, front or back). Front: it films you while you watch. Back: someone else holds the monitor and films you, with the replay in their hands. It is encoded like an iPhone's and goes straight into the buffer, without the network, and it takes one of the four places. The front camera is not mirrored, so it matches the other angles.
@@ -66,7 +68,7 @@ A small palette, each tone with one meaning:
 The app icon uses the same tones. Every colour has a variant for Increase Contrast.
 
 ### Never colour alone
-Everything must stay recognisable in grayscale, with colour blindness and with Increase Contrast. Every colour-coded meaning also has a symbol and text: live is a broadcast symbol, delayed a clock with "−20 s", replay a circular back arrow; connection states have their own symbols. The tones are also spaced in lightness, so they stay apart in grayscale.
+Everything must stay recognisable in grayscale, with colour blindness and with Increase Contrast. Every colour-coded meaning also has a symbol and text: live is a broadcast symbol, delayed a clock with "Delay 20 s", replay a circular back arrow; connection states have their own symbols. The tones are also spaced in lightness, so they stay apart in grayscale.
 
 ### Monitor identity
 Each monitor has a name, chosen on first start and changeable in the settings, and a random identification colour (a hex code), changeable in the settings as well. The colour is not part of the name and is not one of the palette's tones: it only marks the monitor (badge, camera list, lighting up), always next to the name.
@@ -132,8 +134,13 @@ Up to 4 cameras, tile view, full screen.
 
 **Done when:** 4 streams run smoothly for 15 minutes and the failure of one camera does not disturb the others.
 
+### M4: Export and welcome
+Save the replay's selection to Photos; a welcome screen with the three phases.
+
+**Done when:** the selected part lands in Photos in full quality, from one camera or from all, and a first launch explains live, delay and replay before the role choice.
+
 ### Later, maybe
-Save clips to Photos, audio, 60 fps, Mac or Apple TV as monitor, App Store release.
+Several cameras composed into one video, audio, 60 fps, Mac or Apple TV as monitor, App Store release.
 
 ## Non-goals
 

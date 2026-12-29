@@ -82,7 +82,9 @@ struct MonitorScreen: View {
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { topBarBottom = $0 }
-                if let banner = bannerText {
+                if let note = model.saveNote {
+                    Banner(text: note, systemImage: "photo.on.rectangle")
+                } else if let banner = bannerText {
                     Banner(text: banner, systemImage: "exclamationmark.triangle.fill")
                 }
                 Spacer()
@@ -117,7 +119,10 @@ struct MonitorScreen: View {
     private var controls: some View {
         VStack(spacing: 12) {
             if model.isLooping, let loop = model.loopState {
-                ReplayControls(model: model, state: loop) { panelButtons }
+                ReplayControls(model: model, state: loop) {
+                    SaveButton(model: model)
+                    panelButtons
+                }
             } else {
                 HStack(spacing: 16) {
                     ModeSwitcher(selection: model.displayMode, delaySeconds: model.delaySeconds) { model.select($0) }
@@ -150,7 +155,7 @@ struct MonitorScreen: View {
     private var modeText: String {
         switch model.displayMode {
         case .live: return String(localized: "LIVE")
-        case .delayed: return "−\(model.delaySeconds) s"
+        case .delayed: return String(localized: "DELAY \(model.delaySeconds) s")
         case .loop:
             let rate = model.loopState?.rate ?? 1
             return rate == 1 ? String(localized: "REPLAY") : String(localized: "REPLAY \(rateText(rate))")
@@ -183,14 +188,15 @@ struct ModeSwitcher: View {
     var body: some View {
         HStack(spacing: 2) {
             segment(.live, title: String(localized: "Live"))
-            segment(.delayed, title: "−\(delaySeconds) s")
+            segment(.delayed, title: String(localized: "Delay \(delaySeconds) s"),
+                    spoken: String(localized: "Delay, \(delaySeconds) Sekunden"))
             segment(.loop, title: String(localized: "Replay"))
         }
         .padding(3)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private func segment(_ mode: DisplayMode, title: String) -> some View {
+    private func segment(_ mode: DisplayMode, title: String, spoken: String? = nil) -> some View {
         let selected = selection == mode
         return Button {
             select(mode)
@@ -203,8 +209,9 @@ struct ModeSwitcher: View {
                 .background(selected ? mode.color : .clear, in: RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(spoken ?? title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(mode == .loop ? String(localized: "Zeigt die letzten Sekunden bis zum gezeigten Bild noch einmal") : "")
+        .accessibilityHint(mode == .loop ? String(localized: "Zeigt die letzten Sekunden bis jetzt noch einmal") : "")
     }
 
 }
@@ -290,6 +297,7 @@ private struct MonitorSettings: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsForget = false
     @State private var forgetting: KnownCamera?
+    @State private var showsWelcome = false
     @State private var name = ""
     @State private var color = Color.clear
 
@@ -367,6 +375,16 @@ private struct MonitorSettings: View {
                 } footer: {
                     Text("Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.")
                 }
+                Section {
+                    Button {
+                        showsWelcome = true
+                    } label: {
+                        Label("So funktioniert's", systemImage: "questionmark.circle")
+                    }
+                }
+            }
+            .fullScreenCover(isPresented: $showsWelcome) {
+                WelcomeScreen { showsWelcome = false }
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
@@ -612,5 +630,55 @@ private struct KnownCameraRow: View {
         case .lost: String(localized: "Verbindung verloren")
         case nil: String(localized: "Nicht verbunden")
         }
+    }
+}
+
+/// "Sichern" in the replay controls: the selected part into Photos. With one camera shown it
+/// saves at once; in the grid it asks which cameras, with their sizes, since several videos fill
+/// the storage quickly.
+private struct SaveButton: View {
+    var model: MonitorModel
+    @State private var asks = false
+
+    var body: some View {
+        Button {
+            if let feed = model.saveTargetWithoutAsking {
+                model.save([feed])
+            } else {
+                asks = true
+            }
+        } label: {
+            Group {
+                if let progress = model.saveProgress {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(progress.total > 1 ? String(localized: "Sichere \(progress.done + 1) von \(progress.total) …")
+                                                : String(localized: "Sichere …"))
+                    }
+                } else {
+                    Label("Sichern", systemImage: "square.and.arrow.down")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .foregroundStyle(Theme.text)
+            .background(Capsule().strokeBorder(Theme.line, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .disabled(model.saveProgress != nil)
+        .accessibilityHint("Sichert den ausgewählten Teil in Fotos")
+        .confirmationDialog("Welche Kameras sichern?", isPresented: $asks, titleVisibility: .visible) {
+            ForEach(model.feeds) { feed in
+                Button(String(localized: "„\(feed.name)“ sichern, ca. \(size(of: [feed]))")) { model.save([feed]) }
+            }
+            Button(String(localized: "Alle \(model.feeds.count) sichern, ca. \(size(of: model.feeds))")) { model.save(model.feeds) }
+        } message: {
+            Text("Jede Kamera wird ein eigenes Video, alle beginnen im selben Moment.")
+        }
+    }
+
+    private func size(of feeds: [CameraFeed]) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(model.saveSize(of: feeds)), countStyle: .file)
     }
 }

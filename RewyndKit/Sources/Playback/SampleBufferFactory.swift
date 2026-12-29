@@ -41,6 +41,30 @@ final class SampleBufferFactory {
         return sampleBuffer
     }
 
+    /// For writing into a file: explicit timing, no display instructions.
+    func makeFileSampleBuffer(for sample: EncodedSample, presentationTime: CMTime, duration: CMTime) -> CMSampleBuffer? {
+        guard let description = formatDescription(for: sample.format),
+              let blockBuffer = Self.blockBuffer(with: sample.data) else { return nil }
+        // No frame reordering in this stream, so decode order is presentation order.
+        var timing = CMSampleTimingInfo(duration: duration, presentationTimeStamp: presentationTime,
+                                        decodeTimeStamp: presentationTime)
+        var size = sample.data.count
+        var sampleBuffer: CMSampleBuffer?
+        let status = CMSampleBufferCreateReady(
+            allocator: kCFAllocatorDefault, dataBuffer: blockBuffer, formatDescription: description,
+            sampleCount: 1, sampleTimingEntryCount: 1, sampleTimingArray: &timing,
+            sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sampleBuffer
+        )
+        guard status == noErr, let sampleBuffer else { return nil }
+        if !sample.isKeyframe,
+           let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: true),
+           CFArrayGetCount(attachments) > 0 {
+            let dictionary = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            Self.set(dictionary, kCMSampleAttachmentKey_NotSync, true)
+        }
+        return sampleBuffer
+    }
+
     private func formatDescription(for format: StreamFormat) -> CMVideoFormatDescription? {
         if let cachedFormat, cachedFormat.format == format {
             return cachedFormat.description

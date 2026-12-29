@@ -101,6 +101,26 @@
         }
       }
     },
+    "%lld Videos in Fotos gesichert, eins ging nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %lld videos to Photos, one failed."
+          }
+        }
+      }
+    },
+    "%lld Videos in Fotos gesichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %lld videos to Photos."
+          }
+        }
+      }
+    },
     "%lld fps · %lld Frames · %lld Neustarts": {
       "localizations": {
         "en": {
@@ -181,6 +201,16 @@
         }
       }
     },
+    "Alle %lld sichern, ca. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save All %1$lld, about %2$@"
+          }
+        }
+      }
+    },
     "Alle Kameras vergessen": {
       "localizations": {
         "en": {
@@ -197,6 +227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forget all paired cameras?"
+          }
+        }
+      }
+    },
+    "Anschauen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch"
           }
         }
       }
@@ -247,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try it out"
+          }
+        }
+      }
+    },
+    "Ausrichten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up"
           }
         }
       }
@@ -311,6 +361,26 @@
         }
       }
     },
+    "DELAY %lld s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DELAY %lld s"
+          }
+        }
+      }
+    },
+    "Das Bild kommt verzögert. Mach deine Übung so lange, bis du meinst, sie sitzt, und schau dir zwischendurch zu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The picture comes delayed. Keep practising until you think you've got it, and watch yourself in between."
+          }
+        }
+      }
+    },
     "Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.": {
       "localizations": {
         "en": {
@@ -321,12 +391,52 @@
         }
       }
     },
+    "Das Video konnte nicht gesichert werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video could not be saved."
+          }
+        }
+      }
+    },
     "Das ist kein Rewynd-Code.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That's not a Rewynd code."
+          }
+        }
+      }
+    },
+    "Delay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay"
+          }
+        }
+      }
+    },
+    "Delay %lld s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay %lld s"
+          }
+        }
+      }
+    },
+    "Delay, %lld Sekunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay, %lld seconds"
           }
         }
       }
@@ -427,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The camera reports an error."
+          }
+        }
+      }
+    },
+    "Die Kamera wurde dabei gedreht, deshalb ist ein Video kürzer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera was turned meanwhile, so one video is shorter."
           }
         }
       }
@@ -681,6 +801,16 @@
         }
       }
     },
+    "Halte die letzten Sekunden fest, schau sie langsam und Bild für Bild an und sichere sie in Fotos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze the last seconds, watch them slowly and frame by frame, and save them to Photos."
+          }
+        }
+      }
+    },
     "Hier siehst du dich": {
       "localizations": {
         "en": {
@@ -707,6 +837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Is Wi-Fi switched on?"
+          }
+        }
+      }
+    },
+    "Jede Kamera wird ein eigenes Video, alle beginnen im selben Moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each camera becomes its own video, all starting at the same moment."
           }
         }
       }
@@ -801,6 +941,16 @@
         }
       }
     },
+    "Kein Zugriff auf Fotos. In den Einstellungen unter Rewynd › Fotos erlauben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to Photos. Allow it in Settings under Rewynd › Photos."
+          }
+        }
+      }
+    },
     "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.": {
       "localizations": {
         "en": {
@@ -847,6 +997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Local network not allowed"
+          }
+        }
+      }
+    },
+    "Los geht's": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let's Go"
           }
         }
       }
@@ -1111,6 +1271,16 @@
         }
       }
     },
+    "Schritt %lld, %@: %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %1$lld, %2$@: %3$@. %4$@"
+          }
+        }
+      }
+    },
     "Sendet an %@": {
       "localizations": {
         "en": {
@@ -1131,12 +1301,72 @@
         }
       }
     },
+    "Sichere %lld von %lld …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving %1$lld of %2$lld …"
+          }
+        }
+      }
+    },
+    "Sichere …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving …"
+          }
+        }
+      }
+    },
+    "Sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Sichert den ausgewählten Teil in Fotos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves the selected part to Photos"
+          }
+        }
+      }
+    },
     "Sie muss danach den QR-Code neu scannen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It will need to scan the QR code again."
+          }
+        }
+      }
+    },
+    "So funktioniert Rewynd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Rewynd Works"
+          }
+        }
+      }
+    },
+    "So funktioniert's": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How It Works"
           }
         }
       }
@@ -1177,6 +1407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        }
+      }
+    },
+    "Stell die Kameras auf und schau live, ob alles im Bild ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place the cameras and check live that everything is in the picture."
           }
         }
       }
@@ -1361,6 +1601,16 @@
         }
       }
     },
+    "Video in Fotos gesichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video saved to Photos."
+          }
+        }
+      }
+    },
     "Vorne": {
       "localizations": {
         "en": {
@@ -1411,6 +1661,16 @@
         }
       }
     },
+    "Welche Kameras sichern?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which cameras should be saved?"
+          }
+        }
+      }
+    },
     "Wie heißt dieser Monitor?": {
       "localizations": {
         "en": {
@@ -1421,12 +1681,12 @@
         }
       }
     },
-    "Zeigt die letzten Sekunden bis zum gezeigten Bild noch einmal": {
+    "Zeigt die letzten Sekunden bis jetzt noch einmal": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows the last seconds up to the picture shown again"
+            "value": "Shows the last seconds up to now again"
           }
         }
       }
@@ -1551,6 +1811,16 @@
         }
       }
     },
+    "iPhone filmt, iPad zeigt. Alles bleibt auf deinen Geräten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone films, iPad shows. Everything stays on your devices."
+          }
+        }
+      }
+    },
     "kein Signal": {
       "localizations": {
         "en": {
@@ -1651,6 +1921,16 @@
         }
       }
     },
+    "Üben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practise"
+          }
+        }
+      }
+    },
     "„%@“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder.": {
       "localizations": {
         "en": {
@@ -1677,6 +1957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” wants to connect"
+          }
+        }
+      }
+    },
+    "„%@“ sichern, ca. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save “%1$@”, about %2$@"
           }
         }
       }

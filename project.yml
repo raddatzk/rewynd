@@ -66,6 +66,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSCameraUsageDescription: Rewynd uses the camera to film you and show the picture on your monitor, also on this device.
+        NSPhotoLibraryAddUsageDescription: Rewynd saves the replays you choose to Photos. It never reads your library.
         NSLocalNetworkUsageDescription: Rewynd finds and connects to your other devices on the local network. Video never leaves your devices.
         NSBonjourServices:
           - _rewynd._tcp
