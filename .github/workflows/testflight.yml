@@ -63,18 +63,36 @@ jobs:
         run: xcodegen generate
 
       # The App Store Connect API key lets Xcode sign in the cloud: no certificates in the repo.
+      # Values are never printed; only their shape is checked, so a wrong secret says which one.
       - name: App Store Connect key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
-            echo "::error::Set the secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8"
+          KEY_ID="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          ISSUER_ID="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          echo "::add-mask::$KEY_ID"
+          echo "::add-mask::$ISSUER_ID"
+          if ! [[ "$KEY_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::ASC_KEY_ID should be the 10-character key ID (letters and digits) shown next to the key"
             exit 1
           fi
-          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          if ! [[ "$ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::ASC_ISSUER_ID should be the issuer ID (a UUID) shown above the keys"
+            exit 1
+          fi
+          if ! printf '%s' "$ASC_KEY_P8" | grep -q -- '-----BEGIN PRIVATE KEY-----'; then
+            echo "::error::ASC_KEY_P8 should be the whole content of the .p8 file, BEGIN and END lines included"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/asc"
+          KEY_PATH="$RUNNER_TEMP/asc/AuthKey.p8"
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
-          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          {
+            echo "KEY_PATH=$KEY_PATH"
+            echo "SIGNING_KEY_ID=$KEY_ID"
+            echo "SIGNING_ISSUER_ID=$ISSUER_ID"
+          } >> "$GITHUB_ENV"
 
       - name: Archive
         run: |
@@ -86,8 +104,8 @@ jobs:
             CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyID "$SIGNING_KEY_ID" \
+            -authenticationKeyIssuerID "$SIGNING_ISSUER_ID"
 
       - name: Upload to App Store Connect
         run: |
@@ -97,8 +115,8 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyID "$SIGNING_KEY_ID" \
+            -authenticationKeyIssuerID "$SIGNING_ISSUER_ID"
 
       # Only after a successful upload: a release means the build is on its way to TestFlight.
       # Versions below 1.0 are marked as pre-releases.
@@ -118,6 +136,8 @@ jobs:
       - name: What to Test in TestFlight
         env:
           ASC_KEY_PATH: ${{ env.KEY_PATH }}
+          ASC_KEY_ID: ${{ env.SIGNING_KEY_ID }}
+          ASC_ISSUER_ID: ${{ env.SIGNING_ISSUER_ID }}
           LOCALE: ${{ vars.ASC_LOCALE || 'en-US' }}
         run: |
           python3 ci/testflight_notes.py me.raddatz.rewynd \
@@ -126,4 +146,4 @@ jobs:
 
       - name: Remove the key
         if: always()
-        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+        run: rm -rf "$RUNNER_TEMP/asc"
