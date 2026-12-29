@@ -79,6 +79,10 @@ UserDefaults only for its own settings.
 
 The hosted runners have no multicast, so CI skips the Bonjour tests; run them locally.
 
+The workflows run on GitHub's standard `macos-26` runner with its newest Xcode. To use another
+runner (for example the Xcode 27 image, `xcode-27`, where it is available for the repository), set
+the repository variable `MACOS_RUNNER`.
+
 ## Developing without a second device
 
 - In the simulator the camera role sends a synthetic picture with a clock and a frame counter, so two simulators can stream to each other. On a device it can be forced with the launch argument `-testSource YES`.

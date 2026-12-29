@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: xcode-27
+    # The standard macOS runner; set the repository variable MACOS_RUNNER (e.g. xcode-27) to change it.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     # Includes waiting for App Store Connect to process the build.
     timeout-minutes: 75
     # Forks have no access to the signing secrets.
