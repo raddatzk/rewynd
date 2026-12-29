@@ -99,3 +99,7 @@ The full checklist for iPhone and iPad is in [docs/device-test.md](docs/device-t
    then full and old frames are evicted) and must not grow after that.
 5. Repeat without a router: Wi-Fi switched **on** on both devices but not joined to any
    network. The devices then use Wi-Fi peer-to-peer (AWDL).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Source: https://github.com/raddatzk/rewynd

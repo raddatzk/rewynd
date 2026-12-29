@@ -304,16 +304,7 @@ private struct MonitorSettings: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Name", text: $name)
-                        .textInputAutocapitalization(.words)
-                    ColorPicker("Farbe", selection: $color, supportsOpacity: false)
-                    Button("Zufällige Farbe") { color = Color(hex: IdentityColor.random()) ?? color }
-                } header: {
-                    Text("Dieser Monitor")
-                } footer: {
-                    Text("Name und Farbe erscheinen auf den Kameras. Bei mehreren Monitoren hilft das, den richtigen zu wählen.")
-                }
+                // Most used first: the delay, then the cameras; set-once and help further down.
                 Section {
                     Stepper(value: $model.delaySeconds, in: MonitorModel.durationRange, step: MonitorModel.durationStep) {
                         LabeledContent("Verzögerung", value: "\(model.delaySeconds) s")
@@ -322,6 +313,22 @@ private struct MonitorSettings: View {
                     Text("Zeit, gilt für alle Kameras")
                 } footer: {
                     Text("Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.")
+                }
+                Section {
+                    if model.knownCameras.isEmpty {
+                        Text("Noch keine Kamera gekoppelt.")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    ForEach(model.knownCameras, id: \.cameraID) { camera in
+                        KnownCameraRow(model: model, camera: camera) { forgetting = camera }
+                    }
+                    if model.knownCameraCount > 1 {
+                        Button("Alle Kameras vergessen", role: .destructive) { confirmsForget = true }
+                    }
+                } header: {
+                    Text("Gekoppelte Kameras")
+                } footer: {
+                    Text("Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.")
                 }
                 Section {
                     Toggle("Eigene Kamera mitnutzen", isOn: Binding(get: { model.usesOwnCamera },
@@ -345,41 +352,37 @@ private struct MonitorSettings: View {
                         Text("Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt.")
                     }
                 }
-                Section {
-                    Stepper(value: Binding(get: { model.testCameraCount }, set: { model.setTestCameraCount($0) }),
-                            in: 0...(model.testCameraCount + model.freeSlots)) {
-                        LabeledContent("Testkameras", value: "\(model.testCameraCount)")
-                    }
-                } header: {
-                    Text("Ausprobieren")
-                } footer: {
-                    Text("Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen.")
-                }
                 Section("Kamera hinzufügen") {
                     PairingCodeView(model: model)
                         .frame(maxWidth: .infinity)
                 }
                 Section {
-                    if model.knownCameras.isEmpty {
-                        Text("Noch keine Kamera gekoppelt.")
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    ForEach(model.knownCameras, id: \.cameraID) { camera in
-                        KnownCameraRow(model: model, camera: camera) { forgetting = camera }
-                    }
-                    if model.knownCameraCount > 1 {
-                        Button("Alle Kameras vergessen", role: .destructive) { confirmsForget = true }
-                    }
+                    TextField("Name", text: $name)
+                        .textInputAutocapitalization(.words)
+                    ColorPicker("Farbe", selection: $color, supportsOpacity: false)
+                    Button("Zufällige Farbe") { color = Color(hex: IdentityColor.random()) ?? color }
                 } header: {
-                    Text("Gekoppelte Kameras")
+                    Text("Dieser Monitor")
                 } footer: {
-                    Text("Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.")
+                    Text("Name und Farbe erscheinen auf den Kameras. Bei mehreren Monitoren hilft das, den richtigen zu wählen.")
                 }
-                Section {
+                Section("Hilfe und Info") {
                     Button {
                         showsWelcome = true
                     } label: {
                         Label("So funktioniert's", systemImage: "questionmark.circle")
+                    }
+                    NavigationLink {
+                        AboutView()
+                    } label: {
+                        Label("Über Rewynd", systemImage: "info.circle")
+                    }
+                }
+                Section {
+                    NavigationLink {
+                        DeveloperSettings(model: model)
+                    } label: {
+                        Label("Für Entwickler", systemImage: "hammer")
                     }
                 }
             }

@@ -281,16 +281,6 @@
         }
       }
     },
-    "Ausprobieren": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try it out"
-          }
-        }
-      }
-    },
     "Ausrichten": {
       "localizations": {
         "en": {
@@ -407,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "That's not a Rewynd code."
+          }
+        }
+      }
+    },
+    "Datenschutz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
           }
         }
       }
@@ -761,6 +761,16 @@
         }
       }
     },
+    "Für Entwickler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For Developers"
+          }
+        }
+      }
+    },
     "Gekoppelte Kameras": {
       "localizations": {
         "en": {
@@ -817,6 +827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watch yourself here"
+          }
+        }
+      }
+    },
+    "Hilfe und Info": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help and Info"
           }
         }
       }
@@ -987,6 +1007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Live"
+          }
+        }
+      }
+    },
+    "Lizenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence"
           }
         }
       }
@@ -1221,6 +1251,26 @@
         }
       }
     },
+    "Quellcode auf GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Code on GitHub"
+          }
+        }
+      }
+    },
+    "Quellcode und Lizenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source Code and Licence"
+          }
+        }
+      }
+    },
     "REPLAY": {
       "localizations": {
         "en": {
@@ -1267,6 +1317,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rewynd"
+          }
+        }
+      }
+    },
+    "Rewynd arbeitet nur auf deinen Geräten: kein Konto, keine Cloud, keine Auswertung. Das Bild geht direkt vom iPhone zum iPad und nur dann in Fotos, wenn du es sicherst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewynd works only on your devices: no account, no cloud, no analytics. The picture goes straight from the iPhone to the iPad, and into Photos only when you save it."
+          }
+        }
+      }
+    },
+    "Rewynd nutzt nur Frameworks von Apple, keine Bibliotheken von Dritten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewynd uses only Apple's frameworks, no third-party libraries."
           }
         }
       }
@@ -1591,6 +1661,16 @@
         }
       }
     },
+    "Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
     "Verzögerung": {
       "localizations": {
         "en": {
@@ -1671,12 +1751,32 @@
         }
       }
     },
+    "Wie beim ersten Start, ohne die App neu zu installieren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As on first launch, without reinstalling the app."
+          }
+        }
+      }
+    },
     "Wie heißt dieser Monitor?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What's this monitor called?"
+          }
+        }
+      }
+    },
+    "Willkommen beim nächsten Start zeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Welcome on Next Launch"
           }
         }
       }
@@ -1927,6 +2027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Practise"
+          }
+        }
+      }
+    },
+    "Über Rewynd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Rewynd"
           }
         }
       }
