@@ -36,7 +36,15 @@ public final class PlayerView: UIView {
         super.layoutSubviews()
         guard let displayLayer else { return }
         CATransaction.begin()
-        CATransaction.setDisableActions(true)
+        // Inside a view animation (a tile growing to full screen) the picture follows along;
+        // otherwise it snaps, so rotation changes do not swing.
+        let duration = UIView.inheritedAnimationDuration
+        if duration > 0 {
+            CATransaction.setAnimationDuration(duration)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
+        } else {
+            CATransaction.setDisableActions(true)
+        }
         let quarterTurns = Int(rotation / 90) % 4
         let size = quarterTurns % 2 == 1 ? CGSize(width: bounds.height, height: bounds.width) : bounds.size
         displayLayer.setAffineTransform(.identity)

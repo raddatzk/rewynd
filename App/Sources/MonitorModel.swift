@@ -9,19 +9,12 @@ import SwiftUI
 import Transport
 import UIKit
 
-/// Monitor role: pairs cameras, receives one, buffers it and plays it live, delayed or as a replay.
+/// Monitor role: pairs cameras, receives up to four, buffers each and plays them live, delayed or
+/// as a replay. Mode, delay and replay apply to all cameras together.
 @MainActor
 @Observable
 final class MonitorModel {
-    enum CameraState: Equatable {
-        case waiting
-        case connected(String)
-        case lost(String, reason: String?)
-        /// The camera said it pauses (e.g. iPhone locked) and closed; it comes back by itself.
-        case paused(String)
-    }
-
-    /// What the monitor shows when not looping.
+    /// What the monitor shows when not in a replay.
     enum Mode: Hashable {
         case live
         case delayed
@@ -38,23 +31,25 @@ final class MonitorModel {
     /// The monitor has no name yet: ask before starting.
     var needsName: Bool { monitorName.isEmpty }
     var identityColor: Color { Color(hex: monitorColor) ?? Theme.delayed }
-    /// Set right away when a loop starts or ends, so the switcher does not wait for the player.
+    /// Set right away when a replay starts or ends, so the switcher does not wait for the players.
     private(set) var looping = false
     /// A camera asked this monitor to light up: its name, until the highlight ends.
     private(set) var identifyingCamera: String?
-    private(set) var cameraState: CameraState = .waiting
-    private(set) var cameraInterrupted = false
-    private(set) var report = VideoPlayer.Report(status: .noSignal, rotation: 0, displayedFrames: 0, rendererFailures: 0)
-    private(set) var bufferStatistics = RingBuffer.Statistics()
-    private(set) var displayedFramesPerSecond = 0
-    private(set) var receivedFramesPerSecond = 0
+    /// The cameras in their places, in the order they first came. A lost camera keeps its place.
+    private(set) var feeds: [CameraFeed] = []
+    /// The camera shown full screen; nil shows the grid.
+    private(set) var focusedID: String?
+    /// A camera was turned away because the monitor is full: its name, shown for a few seconds.
+    private(set) var rejectedCamera: String?
     private(set) var memoryFootprint: UInt64 = 0
     private(set) var availableMemory = 0
     private(set) var memoryWarnings = 0
     private(set) var listenProblem: NetworkProblem?
     let wifi = WiFiStatus()
     private(set) var pairingCode: PairingCode?
-    private(set) var knownCameraCount = 0
+    /// Cameras paired with this monitor, by name.
+    private(set) var knownCameras: [KnownCamera] = []
+    var knownCameraCount: Int { knownCameras.count }
     private(set) var lastPairedCamera: String?
 
     var mode: Mode = .live {
@@ -66,7 +61,6 @@ final class MonitorModel {
         didSet {
             UserDefaults.standard.set(delaySeconds, forKey: "delaySeconds")
             applyMode()
-            applyLimits()
         }
     }
 
@@ -75,10 +69,18 @@ final class MonitorModel {
 
     var delay: Duration { .seconds(delaySeconds) }
 
-    var loopState: LoopState? {
-        if case .looping(let state) = report.status { return state }
-        return nil
+    var hasCamera: Bool { !feeds.isEmpty }
+
+    /// The enlarged camera; with a single camera, that one.
+    var focusedFeed: CameraFeed? {
+        if let focusedID, let feed = feeds.first(where: { $0.id == focusedID }) { return feed }
+        return feeds.count == 1 ? feeds[0] : nil
     }
+
+    /// The camera whose state the controls and diagnostics show: the enlarged one, else the first.
+    var referenceFeed: CameraFeed? { focusedFeed ?? feeds.first }
+
+    var loopState: LoopState? { referenceFeed?.loopState }
 
     var isLooping: Bool { looping }
 
@@ -88,19 +90,23 @@ final class MonitorModel {
         return mode == .live ? .live : .delayed
     }
 
-    @ObservationIgnored let store = StreamStore(mode: .live)
-    @ObservationIgnored let player: VideoPlayer
+    /// Room for more cameras, real or test.
+    var freeSlots: Int { MonitorReceiver.maximumCameras - feeds.count }
+
+    var testCameraCount: Int { testCameras.count }
+
+    @ObservationIgnored private let registry = StreamRegistry()
     @ObservationIgnored private let pairingStore: any PairingStore = KeychainPairingStore()
     @ObservationIgnored private let monitorID = DeviceIdentity.id()
     @ObservationIgnored private var receiver: MonitorReceiver?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
     @ObservationIgnored private var memoryObserver: NSObjectProtocol?
-    @ObservationIgnored private var lastDisplayedFrames = 0
-    @ObservationIgnored private var lastStoredFrames = 0
     @ObservationIgnored private var identifyTask: Task<Void, Never>?
-    @ObservationIgnored private var connectedCameraID: String?
+    @ObservationIgnored private var identifyingCameraID: String?
+    @ObservationIgnored private var rejectedTask: Task<Void, Never>?
     @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
     @ObservationIgnored private var filmstripTask: Task<Void, Never>?
+    @ObservationIgnored private var testCameras: [TestCamera] = []
 
     init() {
         var color = UserDefaults.standard.string(forKey: "monitorColorHex") ?? ""
@@ -110,25 +116,24 @@ final class MonitorModel {
         }
         monitorColor = color
         monitorName = UserDefaults.standard.string(forKey: "monitorName") ?? ""
-        player = VideoPlayer(store: store)
-        knownCameraCount = pairingStore.knownCameras().count
-        applyLimits()
+        refreshKnownCameras()
+        applyMode()
     }
 
     func start() {
         guard receiver == nil else { return }
-        let store = store
-        let keyframeRequests = KeyframeRequestThrottle()
+        let registry = registry
         let receiver = MonitorReceiver(name: monitorName, monitorID: monitorID, color: monitorColor,
                                        store: pairingStore) { [weak self] event in
             switch event {
-            case .sample(let sample, let arrival):
+            case .sample(let cameraID, let sample, let arrival):
                 // Straight into the buffer, on the network queue.
-                if store.append(sample, arrival: arrival) == .droppedAwaitingKeyframe, keyframeRequests.shouldRequest() {
-                    Task { @MainActor in self?.receiver?.requestKeyframe() }
+                if registry.store(for: cameraID).append(sample, arrival: arrival) == .droppedAwaitingKeyframe,
+                   registry.shouldRequestKeyframe(from: cameraID) {
+                    Task { @MainActor in self?.receiver?.requestKeyframe(cameraID: cameraID) }
                 }
-            case .discontinuity:
-                store.markDiscontinuity()
+            case .discontinuity(let cameraID):
+                registry.store(for: cameraID).markDiscontinuity()
             default:
                 Task { @MainActor in self?.handle(event) }
             }
@@ -141,10 +146,6 @@ final class MonitorModel {
             listenProblem = .other(error.localizedDescription)
         }
 
-        player.onReport { [weak self] report in
-            Task { @MainActor in self?.report = report }
-        }
-        player.start()
         statisticsTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -168,7 +169,12 @@ final class MonitorModel {
         wifi.stop()
         receiver?.stop()
         receiver = nil
-        player.stop()
+        testCameras.forEach { $0.stop() }
+        testCameras = []
+        feeds.forEach { $0.stop() }
+        feeds = []
+        focusedID = nil
+        registry.removeAll()
         statisticsTask?.cancel()
         if let memoryObserver {
             NotificationCenter.default.removeObserver(memoryObserver)
@@ -176,11 +182,9 @@ final class MonitorModel {
         if let foregroundObserver {
             NotificationCenter.default.removeObserver(foregroundObserver)
         }
-        store.removeAll()
         looping = false
         filmstripTask?.cancel()
         filmstrip = []
-        connectedCameraID = nil
         stopIdentifying()
     }
 
@@ -207,7 +211,35 @@ final class MonitorModel {
 
     func forgetAllCameras() {
         receiver?.forgetAllCameras()
-        knownCameraCount = 0
+        refreshKnownCameras()
+    }
+
+    /// Takes one camera off. It stays paired and comes back when started again on the camera.
+    func disconnect(_ id: String) {
+        receiver?.disconnect(cameraID: id)
+        remove(id)
+    }
+
+    /// Deletes one camera's pairing; it needs the QR code again. The others stay.
+    func forget(_ id: String) {
+        receiver?.forgetCamera(id)
+        remove(id)
+        refreshKnownCameras()
+    }
+
+    /// The name a camera shows now, else the one it had when it paired.
+    func name(of camera: KnownCamera) -> String {
+        feeds.first { $0.id == camera.cameraID }?.name ?? camera.name
+    }
+
+    func isConnected(_ id: String) -> Bool {
+        feeds.contains { $0.id == id && $0.connection == .connected }
+    }
+
+    private func refreshKnownCameras() {
+        knownCameras = pairingStore.knownCameras().sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     /// The QR code to show, sharp at any size.
@@ -221,21 +253,62 @@ final class MonitorModel {
         return UIImage(cgImage: image)
     }
 
+    // MARK: Grid
+
+    /// Enlarges a camera; nil goes back to the grid.
+    func focus(_ id: String?) {
+        guard focusedID != id else { return }
+        focusedID = id
+        if looping { renderFilmstrip() }
+    }
+
+    /// Takes a tile away: a lost camera's, or a test camera with it. A camera gets a new place if it comes back.
+    func remove(_ id: String) {
+        if let index = testCameras.firstIndex(where: { $0.id == id }) {
+            testCameras.remove(at: index).stop()
+        }
+        guard let index = feeds.firstIndex(where: { $0.id == id }) else { return }
+        let feed = feeds.remove(at: index)
+        feed.stop()
+        registry.remove(id)
+        if focusedID == id { focusedID = nil }
+        applyMode()
+    }
+
+    /// Test cameras fill free places; 0 removes them.
+    func setTestCameraCount(_ count: Int) {
+        let target = max(0, min(count, testCameras.count + freeSlots))
+        while testCameras.count > target, let camera = testCameras.last {
+            remove(camera.id)
+        }
+        while testCameras.count < target {
+            var number = 1
+            while testCameras.contains(where: { $0.id == "test-\(number)" }) { number += 1 }
+            let store = registry.store(for: "test-\(number)")
+            let camera = TestCamera(number: number, store: store, bitRate: currentBitRate(adding: 1))
+            testCameras.append(camera)
+            addFeed(id: camera.id, name: camera.name, isTest: true)
+            camera.start()
+        }
+        applyMode()
+    }
+
     // MARK: Replay
 
     /// The switcher: live, delayed or replay.
     ///
     /// The replay holds twice the delay up to the frame just shown and starts with the last
-    /// delay's worth: one attempt at the exercise, with room to look further back.
+    /// delay's worth: one attempt at the exercise, with room to look further back. All cameras
+    /// freeze the same instants on the monitor's clock, so they replay in step.
     func select(_ target: DisplayMode) {
         switch target {
         case .loop:
             guard !looping else { return }
-            looping = store.startLoop(window: delay * 2, selection: delay)
+            looping = startReplay()
             if looping { renderFilmstrip() }
         case .live, .delayed:
             if looping {
-                store.stopLoop()
+                feeds.forEach { $0.store.stopLoop() }
                 looping = false
                 filmstripTask?.cancel()
                 filmstrip = []
@@ -244,12 +317,37 @@ final class MonitorModel {
         }
     }
 
-    func setLoopPaused(_ paused: Bool) { store.setLoopPaused(paused) }
-    func setLoopRate(_ rate: Double) { store.setLoopRate(rate) }
-    func seekLoop(to seconds: Double) { store.seekLoop(to: .seconds(seconds)) }
-    func stepLoop(by frames: Int) { store.stepLoop(by: frames) }
-    func setLoopRange(start: Double, end: Double) { store.setLoopRange(start: .seconds(start), end: .seconds(end)) }
-    func setLoopAutoRepeat(_ autoRepeat: Bool) { store.setLoopAutoRepeat(autoRepeat) }
+    private func startReplay() -> Bool {
+        let stores = feeds.map(\.store)
+        guard let end = referenceFeed?.store.replayEnd ?? stores.compactMap(\.replayEnd).max() else { return false }
+        // Back to the oldest frame any camera has, so no camera's history is cut short.
+        let oldest = stores.compactMap(\.oldestPlayoutTime).min() ?? end
+        let start = max(end - delay * 2, oldest)
+        var started = false
+        for store in stores where store.startLoop(from: start, to: end, selection: delay) {
+            started = true
+        }
+        return started
+    }
+
+    func setLoopPaused(_ paused: Bool) { feeds.forEach { $0.store.setLoopPaused(paused) } }
+    func setLoopRate(_ rate: Double) { feeds.forEach { $0.store.setLoopRate(rate) } }
+    func seekLoop(to seconds: Double) { feeds.forEach { $0.store.seekLoop(to: .seconds(seconds)) } }
+    func setLoopAutoRepeat(_ autoRepeat: Bool) { feeds.forEach { $0.store.setLoopAutoRepeat(autoRepeat) } }
+    func setLoopRange(start: Double, end: Double) {
+        feeds.forEach { $0.store.setLoopRange(start: .seconds(start), end: .seconds(end)) }
+    }
+
+    /// Frame steps follow the reference camera's frames; the others go to the same instant.
+    func stepLoop(by frames: Int) {
+        guard let reference = referenceFeed else { return }
+        reference.store.stepLoop(by: frames)
+        guard let position = reference.store.loopState?.position else { return }
+        for feed in feeds where feed !== reference {
+            feed.store.seekLoop(to: position)
+            feed.store.setLoopPaused(true)
+        }
+    }
 
     /// How many pictures the filmstrip shows at most; keyframes come once a second.
     static let filmstripCount = 16
@@ -257,8 +355,7 @@ final class MonitorModel {
     private func renderFilmstrip() {
         filmstripTask?.cancel()
         filmstrip = []
-        let keyframes = store.loopKeyframes
-        guard !keyframes.isEmpty else { return }
+        guard let keyframes = referenceFeed?.store.loopKeyframes, !keyframes.isEmpty else { return }
         // Evenly spread over the window.
         let count = min(Self.filmstripCount, keyframes.count)
         let picked = (0..<count).map { keyframes[$0 * keyframes.count / count] }
@@ -280,8 +377,40 @@ final class MonitorModel {
         return durationRange.contains(value) ? value : 20
     }
 
+    /// Mode and buffer size for every camera. The buffer holds the delay and a replay of twice
+    /// the delay at the bit rate the cameras send with; less after memory warnings.
     private func applyMode() {
-        store.mode = mode == .live ? .live : .delayed(delay)
+        let playback: PlaybackMode = mode == .live ? .live : .delayed(delay)
+        var limits = RingBuffer.Limits.replay(delay: delay, bitRate: currentBitRate())
+        if memoryWarnings > 0 {
+            let statistics = referenceFeed?.store.statistics ?? RingBuffer.Statistics()
+            for _ in 0..<memoryWarnings {
+                limits = limits.reducedForMemoryWarning(statistics: statistics, minimumDuration: delay + .seconds(15))
+            }
+        }
+        registry.configure(mode: playback, limits: limits)
+        let bitRate = currentBitRate()
+        testCameras.forEach { $0.setBitRate(bitRate) }
+    }
+
+    /// What each camera sends with this many cameras (real ones are told the same by the receiver).
+    private func currentBitRate(adding extra: Int = 0) -> Int {
+        Int(MonitorReceiver.bitRate(forCameraCount: feeds.count + extra))
+    }
+
+    @discardableResult
+    private func addFeed(id: String, name: String, isTest: Bool = false) -> CameraFeed {
+        if let feed = feeds.first(where: { $0.id == id }) {
+            feed.name = name
+            feed.connection = .connected
+            feed.interrupted = false
+            return feed
+        }
+        let feed = CameraFeed(id: id, name: name, store: registry.store(for: id), isTest: isTest)
+        feeds.append(feed)
+        feed.start()
+        applyMode()
+        return feed
     }
 
     private func handle(_ event: MonitorReceiver.Event) {
@@ -289,35 +418,40 @@ final class MonitorModel {
         case .listening:
             listenProblem = nil
         case .cameraConnected(let name, let cameraID):
-            cameraState = .connected(name)
-            connectedCameraID = cameraID
-            cameraInterrupted = false
+            addFeed(id: cameraID, name: name)
             // The camera that asked is here now: the light has done its job.
-            stopIdentifying()
+            if identifyingCameraID == cameraID { stopIdentifying() }
         case .identifyRequested(let cameraName, let cameraID):
-            // A late request from the camera already shown would only cover its picture.
-            guard cameraID != connectedCameraID else { return }
+            // A late request from a camera already shown would only cover the pictures.
+            if feeds.contains(where: { $0.id == cameraID && $0.connection == .connected }) { return }
             identifyingCamera = cameraName
+            identifyingCameraID = cameraID
             identifyTask?.cancel()
             identifyTask = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(5))
                 guard !Task.isCancelled else { return }
-                self?.identifyingCamera = nil
+                self?.stopIdentifying()
             }
         case .cameraPaired(let camera):
             lastPairedCamera = camera.name
             // The used code is no longer valid; show the new one.
             pairingCode = receiver?.pairingCode
-            knownCameraCount = pairingStore.knownCameras().count
-        case .cameraStatus(let status):
-            cameraInterrupted = status == .interrupted
-        case .cameraDisconnected(let reason):
-            if case .connected(let name) = cameraState {
-                // A camera that announced a pause and then closed is not lost: it comes back.
-                cameraState = cameraInterrupted ? .paused(name) : .lost(name, reason: reason)
+            refreshKnownCameras()
+        case .cameraStatus(let cameraID, let status):
+            feeds.first { $0.id == cameraID }?.interrupted = status == .interrupted
+        case .cameraDisconnected(let cameraID, let reason):
+            guard let feed = feeds.first(where: { $0.id == cameraID }) else { return }
+            // A camera that announced a pause and then closed is not lost: it comes back.
+            feed.connection = feed.interrupted ? .paused : .lost(reason: reason)
+            feed.interrupted = false
+        case .cameraRejectedFull(let name):
+            rejectedCamera = name
+            rejectedTask?.cancel()
+            rejectedTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(6))
+                guard !Task.isCancelled else { return }
+                self?.rejectedCamera = nil
             }
-            cameraInterrupted = false
-            connectedCameraID = nil
         case .failed(let reason):
             listenProblem = reason
         case .sample, .discontinuity:
@@ -329,33 +463,20 @@ final class MonitorModel {
         identifyTask?.cancel()
         identifyTask = nil
         identifyingCamera = nil
+        identifyingCameraID = nil
     }
 
     private func refreshStatistics() {
-        bufferStatistics = store.statistics
+        feeds.forEach { $0.refreshStatistics() }
         memoryFootprint = Diagnostics.memoryFootprint()
         availableMemory = Diagnostics.availableMemory()
-        displayedFramesPerSecond = report.displayedFrames - lastDisplayedFrames
-        lastDisplayedFrames = report.displayedFrames
-        receivedFramesPerSecond = bufferStatistics.storedFrames - lastStoredFrames
-        lastStoredFrames = bufferStatistics.storedFrames
     }
 
-    /// Shrinks the buffer, but never below what the delay itself needs. The replay then holds
+    /// Shrinks the buffers, but never below what the delay itself needs. The replay then holds
     /// less than twice the delay.
     private func handleMemoryWarning() {
         memoryWarnings += 1
-        store.limits = store.limits.reducedForMemoryWarning(statistics: store.statistics,
-                                                            minimumDuration: delay + .seconds(15))
-    }
-
-    /// Room for the delay and a replay of twice the delay, less after memory warnings.
-    private func applyLimits() {
-        var limits = RingBuffer.Limits.replay(delay: delay)
-        if memoryWarnings > 0 {
-            limits = limits.reducedForMemoryWarning(statistics: store.statistics, minimumDuration: delay + .seconds(15))
-        }
-        store.limits = limits
+        applyMode()
     }
 }
 
@@ -365,19 +486,4 @@ struct FilmstripPicture: Identifiable {
     var position: Double
     var image: CGImage
     var id: Double { position }
-}
-
-/// Asks the camera for a keyframe at most once a second.
-final class KeyframeRequestThrottle: Sendable {
-    private let last = Mutex<Timestamp?>(nil)
-    private let clock = SystemClock()
-
-    func shouldRequest() -> Bool {
-        let now = clock.now()
-        return last.withLock { last in
-            if let previous = last, now - previous < .seconds(1) { return false }
-            last = now
-            return true
-        }
-    }
 }

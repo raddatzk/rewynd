@@ -62,6 +62,21 @@ struct LoopClip: FrameSequence, Sendable {
     /// Time for one round: the duration plus the display time of the last frame.
     let period: Duration
 
+    /// The part of the buffer between two instants on the monitor's clock. Position zero is
+    /// `start` itself, so clips of several cameras cut at the same instants share one timeline.
+    /// Nil if the buffer holds no frame due by `end`.
+    init?(buffer: RingBuffer, from start: Timestamp, to end: Timestamp) {
+        guard end > start, let endIndex = buffer.index(playingAtOrBefore: end) else { return nil }
+        // The frame shown at `start`, or the oldest one if the buffer begins later.
+        let shownAtStart = min(buffer.index(playingAtOrBefore: start) ?? buffer.firstIndex, endIndex)
+        let keyframe = buffer.keyframeIndex(atOrBefore: shownAtStart)
+        frames = (keyframe...endIndex).map { buffer[$0] }
+        origin = start
+        duration = end - start
+        byteCount = frames.reduce(0) { $0 + $1.byteCount }
+        period = duration + LoopPlayer.endHold
+    }
+
     var firstIndex: Int { 0 }
     func contains(_ index: Int) -> Bool { frames.indices.contains(index) }
     subscript(index: Int) -> EncodedFrame { frames[index] }
@@ -99,6 +114,9 @@ struct LoopPlayer: Sendable {
     /// Slow motion never needs more catch-up than normal speed.
     static let maximumCatchUp = PlaybackCursor.maximumCatchUp
     static let minimumRange = LoopState.minimumRange
+    /// How long the last frame of the part stays before it starts again: one frame at 30 fps.
+    /// The same for every camera, so replays of several cameras wrap at the same moment.
+    static let endHold: Duration = .nanoseconds(33_333_333)
 
     let clip: LoopClip
     private(set) var position: Duration = .zero
@@ -156,11 +174,7 @@ struct LoopPlayer: Sendable {
 
     /// Position at which the part ends: its last frame is shown for one frame before that.
     private var rangeLimit: Duration {
-        let last = clip.index(at: rangeEnd)
-        let shownFor: Duration = last + 1 < clip.frames.count
-            ? clip.frames[last + 1].playoutTime - clip.frames[last].playoutTime
-            : clip.period - clip.duration
-        return clip.position(of: last) + max(shownFor, .milliseconds(1))
+        rangeEnd + Self.endHold
     }
 
     /// First frame of the part.

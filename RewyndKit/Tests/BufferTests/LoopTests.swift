@@ -343,4 +343,75 @@ struct LoopTests {
         #expect(limits.maxBytes >= 375 * 1_000_000)
         #expect(RingBuffer.Limits.replay(delay: .seconds(5)).maxDuration == .seconds(60))
     }
+
+    // MARK: Several cameras
+
+    @Test func storesCutAtTheSameInstantsReplayInStep() throws {
+        // Two cameras whose frames arrive out of phase.
+        let first = StreamStore(mode: .delayed(.seconds(10)))
+        let second = StreamStore(mode: .delayed(.seconds(10)))
+        var firstSource = StreamGenerator(keyframeBytes: 10, frameBytes: 1)
+        var secondSource = StreamGenerator(keyframeBytes: 10, frameBytes: 1)
+        let phase: Duration = .milliseconds(13)
+        for _ in 0..<(30 * 60) {
+            let a = firstSource.next()
+            first.append(a, arrival: Timestamp(nanoseconds: a.presentationTime))
+            let b = secondSource.next()
+            second.append(b, arrival: Timestamp(nanoseconds: b.presentationTime) + phase)
+        }
+        let end = Timestamp.seconds(50)
+        let start = end - .seconds(20)
+        #expect(first.startLoop(from: start, to: end, selection: .seconds(10)))
+        #expect(second.startLoop(from: start, to: end, selection: .seconds(10)))
+        #expect(first.loopState?.rangeStart == second.loopState?.rangeStart)
+        #expect(first.loopState?.duration == second.loopState?.duration)
+
+        // Same commands, same clock: same position, and the frames shown are of the same moment.
+        first.setLoopRate(0.5)
+        second.setLoopRate(0.5)
+        var now = Timestamp.seconds(100)
+        var lastFirst: Timestamp?
+        var lastSecond: Timestamp?
+        for tick in 0..<(120 * 30) {
+            // The players tick a little apart, as two display timers do.
+            let a = first.advance(now: now)
+            let b = second.advance(now: now + .milliseconds(3))
+            lastFirst = a.frames.last(where: \.display)?.frame.playoutTime ?? lastFirst
+            lastSecond = b.frames.last(where: \.display)?.frame.playoutTime ?? lastSecond
+            if tick % 300 == 299, let lastFirst, let lastSecond {
+                let gap = abs((lastFirst - lastSecond).nanoseconds)
+                #expect(gap <= Duration.frames(1).nanoseconds + phase.nanoseconds)
+            }
+            now = now + .nanoseconds(8_333_333)
+        }
+        let difference = abs((first.loopState!.position - second.loopState!.position).nanoseconds)
+        #expect(difference <= Duration.milliseconds(5).nanoseconds)
+    }
+
+    @Test func clipCutAtInstantsStartsAtTheGivenTime() throws {
+        let (buffer, _, _) = filledBuffer()
+        let start = buffer[600].playoutTime + .milliseconds(10)
+        let end = buffer[1200].playoutTime
+        let clip = try #require(LoopClip(buffer: buffer, from: start, to: end))
+        #expect(clip.origin == start)
+        #expect(clip.duration == end - start)
+        #expect(clip.frames.first?.isKeyframe == true)
+        // Position zero shows the frame due at the start.
+        #expect(clip.frames[clip.firstShownIndex].sample.sequence == 600)
+    }
+
+    @Test func clipStartingBeforeTheBufferShowsItsFirstFrame() throws {
+        let (buffer, _, _) = filledBuffer(seconds: 10)
+        let first = try #require(buffer.first)
+        let clip = try #require(LoopClip(buffer: buffer, from: first.playoutTime - .seconds(5), to: first.playoutTime + .seconds(5)))
+        #expect(clip.frames[clip.firstShownIndex].sample.sequence == 0)
+        #expect(clip.duration == .seconds(10))
+    }
+
+    @Test func replayLimitsFollowTheBitRate() {
+        let four = RingBuffer.Limits.replay(delay: .seconds(120), bitRate: 4_000_000)
+        #expect(four.maxDuration == .seconds(375))
+        #expect(four.maxBytes >= 375 * 500_000)
+        #expect(four.maxBytes < RingBuffer.Limits.replay(delay: .seconds(120)).maxBytes)
+    }
 }

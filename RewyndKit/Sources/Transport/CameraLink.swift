@@ -35,6 +35,13 @@ public final class CameraLink: Sendable {
         case disconnected(reason: String?)
         /// The monitor asked for a keyframe, or sending resumes after dropping frames.
         case keyframeNeeded
+        /// The monitor shares its connection between cameras: send at most this many bits per second.
+        case bitRate(Int)
+        /// The monitor already shows as many cameras as it can. The link stops.
+        case monitorFull
+        /// The monitor took this camera off. The link stops. `forgotten`: the monitor deleted
+        /// its key, and so has this camera; only a new QR code pairs again.
+        case dismissed(forgotten: Bool)
     }
 
     public struct Statistics: Hashable, Sendable {
@@ -197,18 +204,22 @@ public final class CameraLink: Sendable {
     // MARK: Internals
 
     private func connect() {
-        let prepared = state.withLock { state -> (MessageConnection, Bool)? in
+        let prepared = state.withLock { state -> (MessageConnection, Bool, String)? in
             // A pending retry after resume() or a second resume() must not open a second connection.
             guard !state.stopped, !state.paused, state.connection == nil else { return nil }
             let key: (Data, String)
             let wantsPairing: Bool
+            let helloID: String
             switch state.credential {
             case .pairing(let code):
                 key = (code.key, PairingKeys.pairingIdentity)
                 wantsPairing = true
+                helloID = cameraID
             case .known(let monitor):
                 key = (monitor.key, PairingKeys.cameraIdentity(monitor.cameraID))
                 wantsPairing = false
+                // The ID the monitor gave this camera: its place on the monitor.
+                helloID = monitor.cameraID
             }
             let connection = MessageConnection(to: state.monitor.endpoint, parameters: RewyndNetwork.parameters(keys: [key]),
                                                handshakeTimeout: handshakeTimeout)
@@ -216,22 +227,23 @@ public final class CameraLink: Sendable {
             state.isReady = false
             state.outgoing.reset()
             state.pacer = SendPacer()
-            return (connection, wantsPairing)
+            return (connection, wantsPairing, helloID)
         }
-        guard let (connection, wantsPairing) = prepared else { return }
+        guard let (connection, wantsPairing, helloID) = prepared else { return }
         handler(.connecting)
         connection.start { [weak self, weak connection] event in
             guard let self, let connection else { return }
-            self.handle(event, from: connection, wantsPairing: wantsPairing)
+            self.handle(event, from: connection, wantsPairing: wantsPairing, helloID: helloID)
         }
     }
 
-    private func handle(_ event: MessageConnection.Event, from connection: MessageConnection, wantsPairing: Bool) {
+    private func handle(_ event: MessageConnection.Event, from connection: MessageConnection, wantsPairing: Bool,
+                        helloID: String) {
         guard state.withLock({ $0.connection === connection }) else { return }
         switch event {
         case .ready:
             state.withLock { $0.handshakeTimeouts = 0 }
-            connection.send(.hello(Hello(role: .camera, deviceID: cameraID, deviceName: deviceName, wantsPairing: wantsPairing)))
+            connection.send(.hello(Hello(role: .camera, deviceID: helloID, deviceName: deviceName, wantsPairing: wantsPairing)))
         case .waiting:
             break
         case .handshakeTimedOut:
@@ -276,6 +288,19 @@ public final class CameraLink: Sendable {
                 handler(.keyframeNeeded)
             case .requestKeyframe:
                 handler(.keyframeNeeded)
+            case .bitRate(let bitsPerSecond):
+                handler(.bitRate(Int(bitsPerSecond)))
+            case .monitorFull:
+                // Trying again would only be turned away again.
+                stop()
+                handler(.monitorFull)
+            case .dismissed(let forgotten):
+                // Reconnecting would undo what the person at the monitor just did.
+                if forgotten {
+                    store.forgetMonitor(state.withLock { $0.credential.monitorID })
+                }
+                stop()
+                handler(.dismissed(forgotten: forgotten))
             default:
                 break
             }

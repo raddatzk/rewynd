@@ -19,8 +19,16 @@ public enum WireMessage: Hashable, Sendable {
     case requestKeyframe
     /// Monitor's answer to a pairing request: the ID it gave this camera and the key it uses from now on.
     case paired(cameraID: String, key: Data)
+    /// Monitor tells the camera how many bits per second it may send, depending on how many
+    /// cameras share the connection.
+    case bitRate(UInt32)
+    /// Monitor already shows as many cameras as it can; the connection closes after this.
+    case monitorFull
+    /// Monitor took this camera off; it must not reconnect on its own. `forgotten`: the monitor
+    /// also deleted its key, so only a new QR code brings it back.
+    case dismissed(forgotten: Bool)
 
-    public static let protocolVersion: UInt16 = 2
+    public static let protocolVersion: UInt16 = 3
     /// Upper bound for one message, so a corrupt length cannot allocate gigabytes.
     public static let maximumPayload = 16 * 1024 * 1024
 }
@@ -90,6 +98,7 @@ public enum WireError: Error, Equatable, Sendable {
 
 private enum MessageType: UInt8 {
     case hello = 1, format = 2, frame = 3, status = 4, heartbeat = 5, requestKeyframe = 6, paired = 7
+    case bitRate = 8, monitorFull = 9, dismissed = 10
 }
 
 extension WireMessage {
@@ -142,6 +151,14 @@ extension WireMessage {
             payload.write(UInt8(id.count))
             payload.write(id)
             payload.write(key)
+        case .bitRate(let bitsPerSecond):
+            type = .bitRate
+            payload.write(bitsPerSecond)
+        case .monitorFull:
+            type = .monitorFull
+        case .dismissed(let forgotten):
+            type = .dismissed
+            payload.write(UInt8(forgotten ? 1 : 0))
         }
         var message = ByteWriter(capacity: Self.headerSize + payload.data.count)
         message.write(type.rawValue)
@@ -198,6 +215,13 @@ extension WireMessage {
             let idLength: UInt8 = try reader.read()
             let id = String(decoding: try reader.read(count: Int(idLength)), as: UTF8.self)
             return .paired(cameraID: id, key: reader.remaining())
+        case .bitRate:
+            return .bitRate(try reader.read())
+        case .monitorFull:
+            return .monitorFull
+        case .dismissed:
+            let flags: UInt8 = try reader.read()
+            return .dismissed(forgotten: flags & 1 == 1)
         }
     }
 }

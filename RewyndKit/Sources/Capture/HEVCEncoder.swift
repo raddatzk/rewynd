@@ -50,6 +50,8 @@ public final class HEVCEncoder: Sendable {
         var format: StreamFormat?
         var nextFormatID: UInt32 = 1
         var failures = 0
+        /// Average bit rate in use; starts at the settings' value and may change while encoding.
+        var bitRate = 0
     }
 
     public let settings: Settings
@@ -60,6 +62,31 @@ public final class HEVCEncoder: Sendable {
     public init(settings: Settings = Settings(), output: @escaping @Sendable (EncodedSample) -> Void) {
         self.settings = settings
         self.output = output
+        state.withLock { $0.bitRate = settings.averageBitRate }
+    }
+
+    /// Changes the average bit rate, also of a running session (the monitor shares its connection
+    /// between cameras).
+    public func setAverageBitRate(_ bitRate: Int) {
+        let session = state.withLock { state -> VTCompressionSession? in
+            guard state.bitRate != bitRate else { return nil }
+            state.bitRate = bitRate
+            return state.session
+        }
+        guard let session else { return }
+        for (key, value) in rateProperties(bitRate: bitRate) {
+            VTSessionSetProperty(session, key: key, value: value as CFTypeRef)
+        }
+    }
+
+    public var averageBitRate: Int { state.withLock { $0.bitRate } }
+
+    private func rateProperties(bitRate: Int) -> [CFString: Any] {
+        let peakBytesPerSecond = Int(Double(bitRate) / 8 * settings.peakFactor)
+        return [
+            kVTCompressionPropertyKey_AverageBitRate: bitRate,
+            kVTCompressionPropertyKey_DataRateLimits: [peakBytesPerSecond, 1] as CFArray,
+        ]
     }
 
     deinit {
@@ -80,7 +107,7 @@ public final class HEVCEncoder: Sendable {
                 if let old = state.session {
                     VTCompressionSessionInvalidate(old)
                 }
-                state.session = try? makeSession(width: width, height: height)
+                state.session = try? makeSession(width: width, height: height, bitRate: state.bitRate)
                 state.width = width
                 state.height = height
                 state.forceKeyframe = true
@@ -136,7 +163,7 @@ public final class HEVCEncoder: Sendable {
 
     // MARK: Internals
 
-    private func makeSession(width: Int32, height: Int32) throws -> VTCompressionSession {
+    private func makeSession(width: Int32, height: Int32, bitRate: Int) throws -> VTCompressionSession {
         let specification: [CFString: Any] = [
             kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder: true,
         ]
@@ -156,17 +183,15 @@ public final class HEVCEncoder: Sendable {
         guard status == noErr, let session else { throw EncoderError.cannotCreateSession(status) }
 
         let fps = settings.framesPerSecond
-        let peakBytesPerSecond = Int(Double(settings.averageBitRate) / 8 * settings.peakFactor)
-        let properties: [CFString: Any] = [
+        var properties: [CFString: Any] = [
             kVTCompressionPropertyKey_RealTime: true,
             kVTCompressionPropertyKey_ProfileLevel: kVTProfileLevel_HEVC_Main_AutoLevel,
             kVTCompressionPropertyKey_AllowFrameReordering: false,
-            kVTCompressionPropertyKey_AverageBitRate: settings.averageBitRate,
-            kVTCompressionPropertyKey_DataRateLimits: [peakBytesPerSecond, 1] as CFArray,
             kVTCompressionPropertyKey_ExpectedFrameRate: fps,
             kVTCompressionPropertyKey_MaxKeyFrameInterval: Int(Double(fps) * settings.keyframeInterval.seconds),
             kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration: settings.keyframeInterval.seconds,
         ]
+        properties.merge(rateProperties(bitRate: bitRate)) { $1 }
         for (key, value) in properties {
             // Not every encoder supports every key; the essential ones are supported by Apple's HEVC encoders.
             VTSessionSetProperty(session, key: key, value: value as CFTypeRef)

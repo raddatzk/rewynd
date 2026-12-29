@@ -32,7 +32,7 @@ extension Array where Element == CameraLink.Event {
 }
 
 extension Array where Element == MonitorReceiver.Event {
-    var samples: [EncodedSample] { compactMap { if case .sample(let sample, _) = $0 { sample } else { nil } } }
+    var samples: [EncodedSample] { compactMap { if case .sample(_, let sample, _) = $0 { sample } else { nil } } }
     func connectedCount() -> Int { filter { if case .cameraConnected = $0 { true } else { false } }.count }
     var cameraLeft: Bool { contains { if case .cameraDisconnected = $0 { true } else { false } } }
 }
@@ -241,7 +241,7 @@ struct LoopbackTests {
         let endpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!)
         let result = await withCheckedContinuation { continuation in
             MonitorIdentifier.identify(DiscoveredMonitor(name: "test", monitorID: monitorID, endpoint: endpoint), with: known,
-                                       cameraID: "camera-2", deviceName: "Second") { continuation.resume(returning: $0) }
+                                       deviceName: "Second") { continuation.resume(returning: $0) }
         }
         #expect(result == .identified)
         #expect(await monitorLog.wait { $0.contains { if case .identifyRequested(let name, _) = $0 { name == "Second" } else { false } } })
@@ -258,7 +258,7 @@ struct LoopbackTests {
         let forged = KnownMonitor(monitorID: monitorID, name: "x", cameraID: "nobody", key: PairingKeys.random())
         let result = await withCheckedContinuation { continuation in
             MonitorIdentifier.identify(DiscoveredMonitor(name: "test", monitorID: monitorID, endpoint: endpoint), with: forged,
-                                       cameraID: "nobody", deviceName: "x", timeout: .seconds(2)) { continuation.resume(returning: $0) }
+                                       deviceName: "x", timeout: .seconds(2)) { continuation.resume(returning: $0) }
         }
         #expect(result != .identified)
     }
@@ -394,7 +394,7 @@ struct LoopbackTests {
 
         // The iPhone is locked.
         camera.pause()
-        #expect(await monitorLog.wait { $0.contains { if case .cameraStatus(.interrupted) = $0 { true } else { false } } })
+        #expect(await monitorLog.wait { $0.contains { if case .cameraStatus(_, .interrupted) = $0 { true } else { false } } })
         #expect(await monitorLog.wait { $0.cameraLeft })
         // Nothing retries while in the background.
         try await Task.sleep(for: .seconds(3))
@@ -486,6 +486,189 @@ struct LoopbackTests {
         camera.stop()
         #expect(await monitorLog.wait { $0.cameraLeft })
     }
+
+    // MARK: Several cameras
+
+    func lastBitRate(_ log: EventLog<CameraLink.Event>) -> Int? {
+        log.all.compactMap { if case .bitRate(let rate) = $0 { rate } else { nil } }.last
+    }
+
+    func samples(from cameraID: String, in log: EventLog<MonitorReceiver.Event>) -> [EncodedSample] {
+        log.all.compactMap { if case .sample(let id, let sample, _) = $0, id == cameraID { sample } else { nil } }
+    }
+
+    @Test func fourCamerasStreamAtOnceAndShareTheBitRate() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+
+        var cameras: [(CameraLink, EventLog<CameraLink.Event>)] = []
+        for _ in 0..<MonitorReceiver.maximumCameras {
+            let log = EventLog<CameraLink.Event>()
+            cameras.append((try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: log), log))
+        }
+        defer { cameras.forEach { $0.0.stop() } }
+        #expect(receiver.connectedCameraIDs.count == 4)
+        for (_, log) in cameras {
+            #expect(await log.wait { _ in self.lastBitRate(log) == 4_000_000 })
+        }
+
+        for (camera, _) in cameras {
+            for sequence in 0..<30 { camera.send(sample(UInt64(sequence))) }
+        }
+        let ids = Array(receiver.connectedCameraIDs)
+        for id in ids {
+            #expect(await monitorLog.wait { _ in self.samples(from: id, in: monitorLog).count == 30 })
+            #expect(samples(from: id, in: monitorLog).map(\.sequence) == Array(0..<30))
+        }
+    }
+
+    @Test func fifthCameraIsTurnedAwayWithoutUsingTheCode() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        var cameras: [CameraLink] = []
+        for _ in 0..<MonitorReceiver.maximumCameras {
+            cameras.append(try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: EventLog()))
+        }
+        defer { cameras.forEach { $0.stop() } }
+
+        let code = receiver.pairingCode
+        let fifthLog = EventLog<CameraLink.Event>()
+        let fifth = link(to: port, credential: .pairing(code), store: InMemoryPairingStore(), cameraID: "camera-5", log: fifthLog)
+        fifth.start()
+        defer { fifth.stop() }
+        #expect(await fifthLog.wait { $0.contains { if case .monitorFull = $0 { true } else { false } } })
+        #expect(await monitorLog.wait { $0.contains { if case .cameraRejectedFull = $0 { true } else { false } } })
+        // Nobody was pushed off, nothing was paired, the code still works.
+        #expect(receiver.connectedCameraIDs.count == 4)
+        #expect(monitorStore.knownCameras().count == 4)
+        #expect(receiver.pairingCode.key == code.key)
+        // And the link does not keep knocking.
+        try await Task.sleep(for: .seconds(2))
+        #expect(fifthLog.all.filter { if case .connecting = $0 { true } else { false } }.count == 1)
+    }
+
+    @Test func oneCameraLeavingDoesNotDisturbTheOthers() async throws {
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: InMemoryPairingStore())
+        defer { receiver.stop() }
+        let firstLog = EventLog<CameraLink.Event>()
+        let secondLog = EventLog<CameraLink.Event>()
+        let first = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: firstLog)
+        let firstID = try #require(receiver.connectedCameraIDs.first)
+        let second = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: secondLog)
+        defer { second.stop() }
+        let secondID = try #require(receiver.connectedCameraIDs.subtracting([firstID]).first)
+        #expect(await secondLog.wait { _ in self.lastBitRate(secondLog) == 6_000_000 })
+
+        first.stop()
+        #expect(await monitorLog.wait { events in
+            events.contains { if case .cameraDisconnected(let id, _) = $0 { id == firstID } else { false } }
+        })
+        #expect(!monitorLog.all.contains { if case .cameraDisconnected(let id, _) = $0 { id == secondID } else { false } })
+        // The one left gets the whole connection and keeps streaming.
+        #expect(await secondLog.wait { _ in self.lastBitRate(secondLog) == 8_000_000 })
+        for sequence in 0..<10 { second.send(sample(UInt64(sequence))) }
+        #expect(await monitorLog.wait { _ in self.samples(from: secondID, in: monitorLog).count == 10 })
+    }
+
+    @Test func reconnectingCameraKeepsItsOwnPlace() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        let firstStore = InMemoryPairingStore()
+        let first = try await pairedCamera(port: port, receiver: receiver, store: firstStore, log: EventLog())
+        let second = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: EventLog())
+        defer { second.stop() }
+        let before = receiver.connectedCameraIDs
+        let firstID = try #require(firstStore.knownMonitors().first?.cameraID)
+        #expect(before.contains(firstID))
+
+        // The same camera comes back with its key (e.g. a second link after an app restart).
+        first.stop()
+        let againLog = EventLog<CameraLink.Event>()
+        let again = link(to: port, credential: .known(try #require(firstStore.knownMonitors().first)),
+                         store: firstStore, log: againLog)
+        again.start()
+        defer { again.stop() }
+        #expect(await againLog.wait { $0.connectedCount() == 1 })
+        #expect(await monitorLog.wait { _ in receiver.connectedCameraIDs == before })
+    }
+
+    func dismissal(_ log: EventLog<CameraLink.Event>) -> Bool? {
+        log.all.compactMap { if case .dismissed(let forgotten) = $0 { forgotten } else { nil } }.last
+    }
+
+    @Test func disconnectedCameraStaysAwayButPairedAndTheOthersGoOn() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        let firstStore = InMemoryPairingStore()
+        let firstLog = EventLog<CameraLink.Event>()
+        let secondLog = EventLog<CameraLink.Event>()
+        let first = try await pairedCamera(port: port, receiver: receiver, store: firstStore, log: firstLog)
+        defer { first.stop() }
+        let firstID = try #require(firstStore.knownMonitors().first?.cameraID)
+        let second = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: secondLog)
+        defer { second.stop() }
+        let secondID = try #require(receiver.connectedCameraIDs.subtracting([firstID]).first)
+
+        receiver.disconnect(cameraID: firstID)
+        #expect(await firstLog.wait { _ in self.dismissal(firstLog) == false })
+        #expect(receiver.connectedCameraIDs == [secondID])
+        #expect(await secondLog.wait { _ in self.lastBitRate(secondLog) == 8_000_000 })
+        // It does not knock again on its own, and both sides keep the key.
+        try await Task.sleep(for: .seconds(2))
+        #expect(firstLog.all.filter { if case .connecting = $0 { true } else { false } }.count == 1)
+        #expect(receiver.connectedCameraIDs == [secondID])
+        #expect(monitorStore.knownCameras().count == 2)
+        let known = try #require(firstStore.knownMonitors().first)
+
+        // Started again on the camera, it comes back without the code.
+        let againLog = EventLog<CameraLink.Event>()
+        let again = link(to: port, credential: .known(known), store: firstStore, log: againLog)
+        again.start()
+        defer { again.stop() }
+        #expect(await againLog.wait { $0.connectedCount() == 1 })
+        #expect(await monitorLog.wait { _ in receiver.connectedCameraIDs == [firstID, secondID] })
+    }
+
+    @Test func forgettingOneCameraLeavesTheOthersPaired() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let monitorLog = EventLog<MonitorReceiver.Event>()
+        let (receiver, port) = try await startMonitor(log: monitorLog, store: monitorStore)
+        defer { receiver.stop() }
+        let firstStore = InMemoryPairingStore()
+        let firstLog = EventLog<CameraLink.Event>()
+        let first = try await pairedCamera(port: port, receiver: receiver, store: firstStore, log: firstLog)
+        defer { first.stop() }
+        let known = try #require(firstStore.knownMonitors().first)
+        let secondLog = EventLog<CameraLink.Event>()
+        let second = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: secondLog)
+        defer { second.stop() }
+
+        receiver.forgetCamera(known.cameraID)
+        #expect(await firstLog.wait { _ in self.dismissal(firstLog) == true })
+        #expect(firstStore.knownMonitors().isEmpty)
+        #expect(monitorStore.knownCameras().map(\.cameraID) == receiver.connectedCameraIDs.sorted())
+        #expect(receiver.connectedCameraIDs.count == 1)
+        #expect(!receiver.connectedCameraIDs.contains(known.cameraID))
+
+        // Its old key no longer opens the monitor.
+        let againLog = EventLog<CameraLink.Event>()
+        let again = link(to: port, credential: .known(known), store: InMemoryPairingStore(), log: againLog)
+        again.start()
+        defer { again.stop() }
+        #expect(await againLog.wait { $0.wasRejected })
+        // The other camera never noticed.
+        #expect(secondLog.all.filter { if case .disconnected = $0 { true } else { false } }.isEmpty)
+    }
+
 }
 
 /// Over Bonjour a rejected key does not fail the connection, it hangs in `preparing`.

@@ -16,7 +16,8 @@ public enum MonitorIdentifier {
         case rejected
     }
 
-    public static func identify(_ monitor: DiscoveredMonitor, with known: KnownMonitor, cameraID: String,
+    /// Says hello with the ID the monitor gave this camera (`known.cameraID`).
+    public static func identify(_ monitor: DiscoveredMonitor, with known: KnownMonitor,
                                 deviceName: String, timeout: Duration = MessageConnection.defaultHandshakeTimeout,
                                 completion: @escaping @Sendable (Result) -> Void) {
         let key = (known.key, PairingKeys.cameraIdentity(known.cameraID))
@@ -30,7 +31,7 @@ public enum MonitorIdentifier {
         connection.start { event in
             switch event {
             case .ready:
-                connection.send(.hello(Hello(role: .camera, deviceID: cameraID, deviceName: deviceName, identifyOnly: true)))
+                connection.send(.hello(Hello(role: .camera, deviceID: known.cameraID, deviceName: deviceName, identifyOnly: true)))
             case .message(.hello(let hello), _) where hello.role == .monitor:
                 finish(.identified)
                 connection.cancel()

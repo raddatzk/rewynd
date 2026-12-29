@@ -32,7 +32,11 @@ public final class SyntheticVideoSource: Sendable {
     private let state = Mutex(State())
     private let queue = DispatchQueue(label: "rewynd.synthetic-source", qos: .userInitiated)
 
-    public init(width: Int = 1920, height: Int = 1080, framesPerSecond: Int = 30) {
+    /// Written next to the frame number, so several test sources can be told apart.
+    public let name: String
+
+    public init(width: Int = 1920, height: Int = 1080, framesPerSecond: Int = 30, name: String = "Test source") {
+        self.name = name
         self.width = width
         self.height = height
         self.framesPerSecond = framesPerSecond
@@ -128,7 +132,7 @@ public final class SyntheticVideoSource: Sendable {
         }
 
         drawText(timeFormatter.string(from: date), in: context, at: CGPoint(x: w * 0.06, y: h * 0.45), font: largeFont)
-        drawText("Frame \(index)  ·  Test source", in: context, at: CGPoint(x: w * 0.06, y: h * 0.3), font: smallFont)
+        drawText("Frame \(index)  ·  \(name)", in: context, at: CGPoint(x: w * 0.06, y: h * 0.3), font: smallFont)
     }
 
     private func drawText(_ text: String, in context: CGContext, at point: CGPoint, font: CTFont) {

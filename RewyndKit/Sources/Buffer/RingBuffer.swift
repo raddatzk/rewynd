@@ -25,10 +25,11 @@ public struct RingBuffer: Sendable {
         public static let standard = Limits(maxBytes: 256 * 1024 * 1024, maxDuration: .seconds(180))
 
         /// Enough for the delay and a replay of twice the delay before the frame shown, with
-        /// headroom. At 120 s delay that is 375 s, about 375 MB at 8 Mbit/s.
-        public static func replay(delay: Duration) -> Limits {
+        /// headroom for peaks. At 120 s delay that is 375 s: about 375 MB at 8 Mbit/s (one camera),
+        /// about 190 MB each at 4 Mbit/s (four cameras).
+        public static func replay(delay: Duration, bitRate: Int = 8_000_000) -> Limits {
             let duration = max(delay * 3 + .seconds(15), .seconds(60))
-            let bytes = max(standard.maxBytes, Int(duration.seconds * 1_250_000))
+            let bytes = max(64 * 1024 * 1024, Int(duration.seconds * Double(bitRate) / 8 * 1.25))
             return Limits(maxBytes: bytes, maxDuration: duration)
         }
 

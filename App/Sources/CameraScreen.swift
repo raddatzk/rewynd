@@ -287,6 +287,23 @@ struct StatusPill: View {
     @ScaledMetric(relativeTo: .subheadline) private var barHeight = Theme.barHeight
 }
 
+/// Back from an enlarged camera to the grid; looks like the back button next to it would.
+struct GridButton: View {
+    var action: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var size = Theme.barHeight
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "square.grid.2x2")
+                .font(.subheadline.weight(.semibold))
+                .frame(width: size, height: size)
+                .background(Theme.chrome, in: Circle())
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Zur Übersicht aller Kameras")
+    }
+}
+
 /// Round back button, same height as the pills next to it so the top bar lines up.
 struct BackButton: View {
     var action: () -> Void

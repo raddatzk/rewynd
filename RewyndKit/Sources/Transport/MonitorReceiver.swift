@@ -3,12 +3,13 @@ import Media
 import Network
 import Synchronization
 
-/// Monitor side: advertises the monitor, pairs cameras, accepts one camera and delivers its samples.
+/// Monitor side: advertises the monitor, pairs cameras, accepts up to `maximumCameras` cameras
+/// at once and delivers their samples, each tagged with its camera's ID.
 ///
 /// Every connection is encrypted with a pre-shared key: either the current pairing key from the
-/// QR code, or the key of a camera paired earlier. A connection only becomes the current camera
-/// once it has completed the handshake and said hello, so a stranger cannot push the current
-/// camera off.
+/// QR code, or the key of a camera paired earlier. A connection only becomes a camera once it has
+/// completed the handshake and said hello, so a stranger cannot push a camera off. A camera that
+/// reconnects replaces its own earlier connection, never another camera's.
 ///
 /// The monitor gives each paired camera an ID of its own, so nobody can take over an existing
 /// camera's entry, and the pairing key changes after every pairing, so a photographed QR code
@@ -21,20 +22,27 @@ public final class MonitorReceiver: Sendable {
         case cameraPaired(KnownCamera)
         /// A paired camera asks this monitor to light up before it connects.
         case identifyRequested(cameraName: String, cameraID: String)
-        case cameraStatus(CameraStatus)
-        /// A new stream started; frames before it cannot be continued.
-        case discontinuity
+        case cameraStatus(cameraID: String, CameraStatus)
+        /// A new stream of this camera started; its frames before it cannot be continued.
+        case discontinuity(cameraID: String)
         /// Delivered on the network queue, as soon as the frame is complete.
-        case sample(EncodedSample, arrival: Timestamp)
-        case cameraDisconnected(reason: String?)
+        case sample(cameraID: String, EncodedSample, arrival: Timestamp)
+        case cameraDisconnected(cameraID: String, reason: String?)
+        /// A camera was turned away because `maximumCameras` are connected.
+        case cameraRejectedFull(name: String)
         case failed(NetworkProblem)
+    }
+
+    private struct Camera {
+        var connection: MessageConnection
+        var incoming = IncomingStream()
     }
 
     private struct State {
         var listener: MonitorListener?
-        var camera: MessageConnection?
+        /// Connected cameras by ID.
+        var cameras: [String: Camera] = [:]
         var pending: [ObjectIdentifier: MessageConnection] = [:]
-        var incoming = IncomingStream()
         var stopped = false
         var name: String
         var color: String
@@ -44,6 +52,17 @@ public final class MonitorReceiver: Sendable {
 
     /// Connections that have not said hello yet.
     static let maximumPendingConnections = 16
+    /// Cameras shown at the same time.
+    public static let maximumCameras = 4
+
+    /// What each camera may send: the connection is shared, so more cameras get less each.
+    public static func bitRate(forCameraCount count: Int) -> UInt32 {
+        switch count {
+        case ...1: 8_000_000
+        case 2: 6_000_000
+        default: 4_000_000
+        }
+    }
     /// A connection must say hello this soon after it was accepted, or it is closed.
     static let helloDeadline: Duration = .seconds(6)
 
@@ -109,10 +128,10 @@ public final class MonitorReceiver: Sendable {
             state.stopped = true
             defer {
                 state.listener = nil
-                state.camera = nil
+                state.cameras = [:]
                 state.pending = [:]
             }
-            return (state.listener, Array(state.pending.values) + [state.camera].compactMap { $0 })
+            return (state.listener, Array(state.pending.values) + state.cameras.values.map(\.connection))
         }
         listener?.stop()
         connections.forEach { $0.cancel() }
@@ -123,27 +142,54 @@ public final class MonitorReceiver: Sendable {
         state.withLock { $0.listener }?.refresh()
     }
 
-    /// Asks the camera for a keyframe, e.g. after frames had to be dropped.
-    public func requestKeyframe() {
-        state.withLock { $0.camera }?.send(.requestKeyframe)
+    /// Asks a camera for a keyframe, e.g. after frames had to be dropped.
+    public func requestKeyframe(cameraID: String) {
+        state.withLock { $0.cameras[cameraID]?.connection }?.send(.requestKeyframe)
+    }
+
+    /// IDs of the cameras connected now.
+    public var connectedCameraIDs: Set<String> {
+        state.withLock { Set($0.cameras.keys) }
     }
 
     /// Removes all paired cameras and cuts off the ones connected now. They need to scan the QR code again.
     public func forgetAllCameras() {
         store.forgetAllCameras()
-        let (listener, camera, pending) = state.withLock { state in
+        let (listener, cameras, pending) = state.withLock { state in
             defer {
-                state.camera = nil
+                state.cameras = [:]
                 state.pending = [:]
             }
-            return (state.listener, state.camera, Array(state.pending.values))
+            return (state.listener, state.cameras, Array(state.pending.values))
         }
         listener?.update(keys: acceptedKeys())
         pending.forEach { $0.cancel() }
-        if let camera {
-            camera.cancel()
-            handler(.cameraDisconnected(reason: "Camera forgotten"))
+        for (cameraID, camera) in cameras {
+            camera.connection.cancel()
+            handler(.cameraDisconnected(cameraID: cameraID, reason: "Camera forgotten"))
         }
+    }
+
+    /// Takes a connected camera off. It stays paired, but does not reconnect until someone
+    /// starts it again on the camera.
+    public func disconnect(cameraID: String) {
+        dismiss(cameraID, forgotten: false)
+    }
+
+    /// Deletes one paired camera's key and cuts it off if it is connected. It needs to scan the
+    /// QR code again; the other cameras stay as they are.
+    public func forgetCamera(_ cameraID: String) {
+        store.forgetCamera(cameraID)
+        state.withLock { $0.listener }?.update(keys: acceptedKeys())
+        dismiss(cameraID, forgotten: true)
+    }
+
+    private func dismiss(_ cameraID: String, forgotten: Bool) {
+        guard let camera = state.withLock({ $0.cameras.removeValue(forKey: cameraID) }) else { return }
+        camera.connection.send(.dismissed(forgotten: forgotten))
+        // Time for the message to leave before the connection goes.
+        DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(500)) { camera.connection.cancel() }
+        sendBitRates()
     }
 
     private func acceptedKeys() -> [(key: Data, identity: String)] {
@@ -176,8 +222,10 @@ public final class MonitorReceiver: Sendable {
 
     private func handle(_ event: MessageConnection.Event, from connection: MessageConnection) {
         let id = ObjectIdentifier(connection)
-        let (isCurrent, isPending) = state.withLock { ($0.camera === connection, $0.pending[id] != nil) }
-        guard isCurrent || isPending else { return }
+        let (cameraID, isPending) = state.withLock { state in
+            (state.cameras.first { $0.value.connection === connection }?.key, state.pending[id] != nil)
+        }
+        guard cameraID != nil || isPending else { return }
 
         switch event {
         case .ready, .waiting, .authenticationFailed, .handshakeTimedOut:
@@ -194,37 +242,57 @@ public final class MonitorReceiver: Sendable {
             } else {
                 promote(connection, hello: hello)
             }
-        case .message(let message, let arrival) where isCurrent:
-            handleCameraMessage(message, arrival: arrival)
-        case .message:
-            break
+        case .message(let message, let arrival):
+            if let cameraID {
+                handleCameraMessage(message, from: cameraID, arrival: arrival)
+            }
         case .closed(let reason):
-            let wasCurrent = state.withLock { state -> Bool in
+            let wasCamera = state.withLock { state -> Bool in
                 state.pending[id] = nil
-                guard state.camera === connection else { return false }
-                state.camera = nil
+                guard let cameraID, state.cameras[cameraID]?.connection === connection else { return false }
+                state.cameras[cameraID] = nil
                 return true
             }
-            if wasCurrent {
-                handler(.cameraDisconnected(reason: reason))
+            if wasCamera, let cameraID {
+                handler(.cameraDisconnected(cameraID: cameraID, reason: reason))
+                sendBitRates()
             }
         }
     }
 
     private func promote(_ connection: MessageConnection, hello: Hello) {
-        let previous = state.withLock { state -> MessageConnection? in
-            state.pending[ObjectIdentifier(connection)] = nil
-            defer {
-                state.camera = connection
-                state.incoming.reset()
-            }
-            return state.camera
+        // A pairing camera gets its ID below; a known one is identified by the ID it was given.
+        let claimedID = hello.wantsPairing ? nil : hello.deviceID
+        if let claimedID, !store.knownCameras().contains(where: { $0.cameraID == claimedID }) {
+            // Only IDs this monitor gave out are slots.
+            state.withLock { $0.pending[ObjectIdentifier(connection)] = nil }
+            connection.cancel()
+            return
         }
-        previous?.cancel()
+        enum Admission { case replaces(MessageConnection), new, full }
+        let admission = state.withLock { state -> Admission in
+            state.pending[ObjectIdentifier(connection)] = nil
+            if let claimedID, let previous = state.cameras[claimedID] {
+                return .replaces(previous.connection)
+            }
+            return state.cameras.count < Self.maximumCameras ? .new : .full
+        }
+        if case .full = admission {
+            // Before pairing, so a full monitor does not use up the QR code.
+            connection.send(.monitorFull)
+            handler(.cameraRejectedFull(name: hello.deviceName))
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(500)) { connection.cancel() }
+            return
+        }
+        if case .replaces(let previous) = admission {
+            previous.cancel()
+        }
 
+        var cameraID = hello.deviceID
         if hello.wantsPairing {
             // A fresh ID: the camera's own claim is not trusted, so no existing entry can be overwritten.
             let camera = KnownCamera(cameraID: UUID().uuidString, name: hello.deviceName, key: PairingKeys.random())
+            cameraID = camera.cameraID
             store.save(camera)
             // The QR code was used: from now on only a new one pairs.
             state.withLock { $0.pairingKey = PairingKeys.random() }
@@ -232,22 +300,31 @@ public final class MonitorReceiver: Sendable {
             connection.send(.paired(cameraID: camera.cameraID, key: camera.key))
             handler(.cameraPaired(camera))
         }
+        state.withLock { $0.cameras[cameraID] = Camera(connection: connection) }
         connection.send(.hello(Hello(role: .monitor, deviceID: monitorID, deviceName: state.withLock { $0.name })))
-        handler(.discontinuity)
-        handler(.cameraConnected(name: hello.deviceName, cameraID: hello.deviceID))
+        handler(.discontinuity(cameraID: cameraID))
+        handler(.cameraConnected(name: hello.deviceName, cameraID: cameraID))
+        sendBitRates()
     }
 
-    private func handleCameraMessage(_ message: WireMessage, arrival: Timestamp) {
+    /// Tells every camera its share of the connection.
+    private func sendBitRates() {
+        let connections = state.withLock { $0.cameras.values.map(\.connection) }
+        let bitRate = Self.bitRate(forCameraCount: connections.count)
+        connections.forEach { $0.send(.bitRate(bitRate)) }
+    }
+
+    private func handleCameraMessage(_ message: WireMessage, from cameraID: String, arrival: Timestamp) {
         switch message {
         case .format(let format):
-            state.withLock { $0.incoming.register(format) }
+            state.withLock { $0.cameras[cameraID]?.incoming.register(format) }
         case .frame(let frame):
-            if let sample = state.withLock({ $0.incoming.sample(for: frame) }) {
-                handler(.sample(sample, arrival: arrival))
+            if let sample = state.withLock({ $0.cameras[cameraID]?.incoming.sample(for: frame) }) {
+                handler(.sample(cameraID: cameraID, sample, arrival: arrival))
             }
         case .status(let status):
-            handler(.cameraStatus(status))
-        case .hello, .heartbeat, .requestKeyframe, .paired:
+            handler(.cameraStatus(cameraID: cameraID, status))
+        case .hello, .heartbeat, .requestKeyframe, .paired, .bitRate, .monitorFull, .dismissed:
             break
         }
     }

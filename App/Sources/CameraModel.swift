@@ -196,7 +196,7 @@ final class CameraModel {
 
     private func identify(_ monitor: DiscoveredMonitor) {
         guard let known = knownMonitor(for: monitor) else { return }
-        MonitorIdentifier.identify(monitor, with: known, cameraID: cameraID, deviceName: deviceName) { [weak self] result in
+        MonitorIdentifier.identify(monitor, with: known, deviceName: deviceName) { [weak self] result in
             Task { @MainActor in
                 guard let self, self.confirmation?.monitor == monitor else { return }
                 switch result {
@@ -413,6 +413,24 @@ final class CameraModel {
             updateScanning()
         case .keyframeNeeded:
             encoder.requestKeyframe()
+        case .bitRate(let bitsPerSecond):
+            encoder.setAverageBitRate(bitsPerSecond)
+        case .monitorFull:
+            if case .pairing(let code) = slot.link?.credential {
+                // Scanning it again would only be turned away again.
+                scanFilter.refuse(code)
+            }
+            pairingMessage = String(localized: "\(monitor.name) zeigt schon \(MonitorReceiver.maximumCameras) Kameras. Trenne zuerst eine davon.")
+            endLink()
+        case .dismissed(let forgotten):
+            // Paired monitors are only joined on a tap, so this stays apart until someone wants it back.
+            if forgotten {
+                refreshKnownMonitors()
+                pairingMessage = String(localized: "\(monitor.name) hat diese Kamera vergessen. Scanne den QR-Code neu, um sie wieder zu verbinden.")
+            } else {
+                pairingMessage = String(localized: "\(monitor.name) hat diese Kamera getrennt. Tippe auf den Monitor, um sie wieder zu verbinden.")
+            }
+            endLink()
         }
     }
 

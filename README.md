@@ -5,6 +5,8 @@ Delayed video replay between iPhone and iPad, entirely local. See [VISION.md](VI
 Current state: **M1** on `main` (one camera, one monitor, live or fixed 20 s delay, no pairing).
 **M2** in progress on `m2`: QR pairing with TLS, remembered cameras, adjustable delay, replay of
 twice the delay with filmstrip, start/end handles, frame steps and 0.25x to 2x. See [docs/M2-plan.md](docs/M2-plan.md).
+**M3** in progress on `m3`: up to 4 cameras in a grid, tap to enlarge, synchronised replay, bit rate
+shared between cameras, test cameras in the settings. See [docs/M3-plan.md](docs/M3-plan.md).
 
 ## Layout
 

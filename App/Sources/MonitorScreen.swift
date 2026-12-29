@@ -8,6 +8,8 @@ struct MonitorScreen: View {
     @State private var model = MonitorModel()
     @State private var showsDiagnostics = false
     @State private var showsSettings = false
+    @State private var topBarBottom: CGFloat = 64
+    @State private var controlsTop: CGFloat = 900
 
     var body: some View {
         Group {
@@ -31,13 +33,9 @@ struct MonitorScreen: View {
 
     private var monitor: some View {
         ZStack {
-            PlayerSurface(player: model.player, rotation: model.report.rotation)
-                .ignoresSafeArea()
-                .accessibilityElement()
-                .accessibilityLabel("Kamerabild")
-                .accessibilityValue(hasCamera ? modeText : String(localized: "Keine Kamera verbunden"))
-
-            if case .waiting = model.cameraState {
+            if hasCamera {
+                CameraGrid(model: model, top: topBarBottom + 8, bottom: controlsTop - 8)
+            } else {
                 WaitingView(model: model)
             }
 
@@ -54,13 +52,36 @@ struct MonitorScreen: View {
 
             VStack(spacing: 12) {
                 HStack(spacing: 10) {
-                    BackButton(action: exit)
+                    if showsGridButton {
+                        GridButton { withAnimation(.snappy(duration: 0.35)) { model.focus(nil) } }
+                    } else {
+                        BackButton(action: exit)
+                    }
                     MonitorBadge(name: model.monitorName, color: model.identityColor)
+                    if let name = enlargedName {
+                        Text(name)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 40)
+                            .background(Theme.chrome, in: Capsule())
+                    }
                     Spacer()
+                    if !hasCamera {
+                        // The settings, e.g. for test cameras, are reachable before any camera came.
+                        Button { showsSettings = true } label: {
+                            Image(systemName: "gearshape")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(width: Theme.barHeight, height: Theme.barHeight)
+                                .background(Theme.chrome, in: Circle())
+                        }
+                        .accessibilityLabel("Einstellungen")
+                    }
                     if hasCamera {
                         StatusPill(text: modeText, color: model.displayMode.color, symbol: model.displayMode.symbol)
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { topBarBottom = $0 }
                 if let banner = bannerText {
                     Banner(text: banner, systemImage: "exclamationmark.triangle.fill")
                 }
@@ -70,6 +91,7 @@ struct MonitorScreen: View {
                 }
                 if hasCamera {
                     controls
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { controlsTop = $0 }
                 }
             }
             .padding()
@@ -81,10 +103,16 @@ struct MonitorScreen: View {
         }
     }
 
-    private var hasCamera: Bool {
-        if case .waiting = model.cameraState { return false }
-        return true
+    private var hasCamera: Bool { model.hasCamera }
+
+    /// A camera is enlarged out of several: the top left button goes back to the grid.
+    private var showsGridButton: Bool { model.feeds.count > 1 && model.focusedID != nil }
+
+    private var enlargedName: String? {
+        guard model.feeds.count > 1 else { return nil }
+        return model.focusedFeed?.name
     }
+
 
     private var controls: some View {
         VStack(spacing: 12) {
@@ -129,27 +157,14 @@ struct MonitorScreen: View {
         }
     }
 
+    /// Above all: a camera turned away; then what the camera shown alone is missing. In the grid
+    /// each tile says that itself.
     private var bannerText: String? {
-        if case .lost(let name, _) = model.cameraState {
-            return String(localized: "Verbindung zu \(name) verloren. Warte auf die Kamera …")
+        if let rejected = model.rejectedCamera {
+            return String(localized: "„\(rejected)“ wurde abgewiesen: Es sind schon \(MonitorReceiver.maximumCameras) Kameras verbunden.")
         }
-        if case .paused(let name) = model.cameraState {
-            return String(localized: "„\(name)“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder.")
-        }
-        if model.cameraInterrupted {
-            return String(localized: "Kamera pausiert, z. B. weil die App im Hintergrund ist.")
-        }
-        switch model.report.status {
-        case .filling(let remaining):
-            return String(localized: "Puffer füllt sich, Bild in \(Int(remaining.seconds.rounded(.up))) s")
-        case .stalled:
-            return String(localized: "Zu diesem Zeitpunkt kamen keine Bilder an.")
-        case .noSignal:
-            if case .connected = model.cameraState { return String(localized: "Warte auf das erste Bild …") }
-            return nil
-        case .playing, .looping:
-            return nil
-        }
+        guard let feed = model.focusedFeed else { return nil }
+        return FeedNote(feed: feed)?.text
     }
 
     private func exit() {
@@ -274,6 +289,7 @@ private struct MonitorSettings: View {
     @Bindable var model: MonitorModel
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsForget = false
+    @State private var forgetting: KnownCamera?
     @State private var name = ""
     @State private var color = Color.clear
 
@@ -299,16 +315,35 @@ private struct MonitorSettings: View {
                 } footer: {
                     Text("Das Replay zeigt die doppelte Zeit bis zum gerade gezeigten Bild.")
                 }
+                Section {
+                    Stepper(value: Binding(get: { model.testCameraCount }, set: { model.setTestCameraCount($0) }),
+                            in: 0...(model.testCameraCount + model.freeSlots)) {
+                        LabeledContent("Testkameras", value: "\(model.testCameraCount)")
+                    }
+                } header: {
+                    Text("Ausprobieren")
+                } footer: {
+                    Text("Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen.")
+                }
                 Section("Kamera hinzufügen") {
                     PairingCodeView(model: model)
                         .frame(maxWidth: .infinity)
                 }
                 Section {
-                    LabeledContent("Gekoppelte Kameras", value: "\(model.knownCameraCount)")
-                    Button("Alle Kameras vergessen", role: .destructive) { confirmsForget = true }
-                        .disabled(model.knownCameraCount == 0)
+                    if model.knownCameras.isEmpty {
+                        Text("Noch keine Kamera gekoppelt.")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    ForEach(model.knownCameras, id: \.cameraID) { camera in
+                        KnownCameraRow(model: model, camera: camera) { forgetting = camera }
+                    }
+                    if model.knownCameraCount > 1 {
+                        Button("Alle Kameras vergessen", role: .destructive) { confirmsForget = true }
+                    }
+                } header: {
+                    Text("Gekoppelte Kameras")
                 } footer: {
-                    Text("Vergessene Kameras müssen den QR-Code neu scannen.")
+                    Text("Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.")
                 }
             }
             .navigationTitle("Einstellungen")
@@ -329,6 +364,13 @@ private struct MonitorSettings: View {
             .confirmationDialog("Alle gekoppelten Kameras vergessen?", isPresented: $confirmsForget, titleVisibility: .visible) {
                 Button("Vergessen", role: .destructive) { model.forgetAllCameras() }
             }
+            .confirmationDialog(forgetting.map { String(localized: "„\(model.name(of: $0))“ vergessen?") } ?? "",
+                                isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
+                                titleVisibility: .visible, presenting: forgetting) { camera in
+                Button("Vergessen", role: .destructive) { model.forget(camera.cameraID) }
+            } message: { _ in
+                Text("Sie muss danach den QR-Code neu scannen.")
+            }
         }
     }
 }
@@ -337,12 +379,22 @@ private struct DiagnosticsPanel: View {
     var model: MonitorModel
 
     var body: some View {
-        let stats = model.bufferStatistics
         VStack(alignment: .leading, spacing: 4) {
-            row("Status", statusText)
-            row("Puffer", String(localized: "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) Frames"))
-            row("Empfangen", String(localized: "\(model.receivedFramesPerSecond) fps · \(stats.storedFrames) gespeichert · \(stats.droppedFrames) verworfen · \(stats.evictedFrames) entfernt"))
-            row("Anzeige", String(localized: "\(model.displayedFramesPerSecond) fps · \(model.report.displayedFrames) Frames · \(model.report.rendererFailures) Neustarts"))
+            if let feed = model.referenceFeed {
+                let stats = feed.statistics
+                if model.feeds.count > 1 {
+                    Text(feed.name).font(.caption.bold())
+                }
+                row("Status", statusText(feed))
+                row("Puffer", String(localized: "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) Frames"))
+                row("Empfangen", String(localized: "\(feed.receivedFramesPerSecond) fps · \(stats.storedFrames) gespeichert · \(stats.droppedFrames) verworfen · \(stats.evictedFrames) entfernt"))
+                row("Anzeige", String(localized: "\(feed.displayedFramesPerSecond) fps · \(feed.report.displayedFrames) Frames · \(feed.report.rendererFailures) Neustarts"))
+            }
+            if model.feeds.count > 1 {
+                row("Kameras", model.feeds.map { feed in
+                    "\(feed.name): \(feed.receivedFramesPerSecond)/\(feed.displayedFramesPerSecond) fps"
+                }.joined(separator: " · "))
+            }
             row("Speicher", String(localized: "\(Diagnostics.megabytes(model.memoryFootprint)) belegt · \(Diagnostics.megabytes(model.availableMemory)) frei · \(model.memoryWarnings) Warnungen"))
             row("Temperatur", Diagnostics.thermalState())
         }
@@ -352,8 +404,8 @@ private struct DiagnosticsPanel: View {
         .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private var statusText: String {
-        switch model.report.status {
+    private func statusText(_ feed: CameraFeed) -> String {
+        switch feed.report.status {
         case .noSignal: String(localized: "kein Signal")
         case .filling(let remaining): String(localized: "füllt, noch \(remaining.secondsText)")
         case .playing(let lag): String(localized: "spielt, Abstand \(lag.secondsText)")
@@ -481,5 +533,52 @@ struct PlayerSurface: UIViewRepresentable {
 
     func updateUIView(_ view: PlayerView, context: Context) {
         view.rotation = rotation
+        // The tile behind the picture shows through the bars beside it.
+        view.backgroundColor = .clear
+    }
+}
+
+/// A paired camera: its name, whether it is connected, and what can be done with it.
+private struct KnownCameraRow: View {
+    var model: MonitorModel
+    var camera: KnownCamera
+    var forget: () -> Void
+
+    var body: some View {
+        let connected = model.isConnected(camera.cameraID)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.name(of: camera))
+                Text(connected ? "Verbunden" : "Nicht verbunden")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+            Menu {
+                if connected {
+                    Button("Trennen", systemImage: "bolt.horizontal.circle") { model.disconnect(camera.cameraID) }
+                }
+                Button("Vergessen …", systemImage: "trash", role: .destructive, action: forget)
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.title3)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel(String(localized: "Aktionen für \(model.name(of: camera))"))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            if connected {
+                Button("Trennen") { model.disconnect(camera.cameraID) }
+            }
+            Button("Vergessen", action: forget)
+        }
+        .swipeActions {
+            Button("Vergessen", role: .destructive, action: forget)
+            if connected {
+                Button("Trennen") { model.disconnect(camera.cameraID) }
+                    .tint(.gray)
+            }
+        }
     }
 }

@@ -51,15 +51,41 @@ public final class StreamStore: Sendable {
     /// was just watched. In live mode it ends at the newest frame.
     @discardableResult
     public func startLoop(window: Duration, selection: Duration? = nil) -> Bool {
+        guard let end = replayEnd, let oldest = oldestPlayoutTime else { return false }
+        return startLoop(from: max(end - window, oldest), to: end, selection: selection)
+    }
+
+    /// Freezes the part between two instants on the monitor's clock for a replay. Several stores
+    /// cut at the same instants replay in step: their positions mean the same moment.
+    /// False if no frame is due by `end`.
+    @discardableResult
+    public func startLoop(from start: Timestamp, to end: Timestamp, selection: Duration? = nil) -> Bool {
         state.withLock { state in
-            let end: Int? = switch state.cursor.mode {
-            case .live: nil
-            case .delayed: state.cursor.currentIndex
-            }
-            guard let clip = LoopClip(buffer: state.buffer, length: window, endIndex: end) else { return false }
+            guard let clip = LoopClip(buffer: state.buffer, from: start, to: end) else { return false }
             state.loop = LoopPlayer(clip: clip, selection: selection)
             return true
         }
+    }
+
+    /// Where a replay started now would end: the frame being shown in delayed mode, the newest
+    /// frame in live mode. Nil before anything was received.
+    public var replayEnd: Timestamp? {
+        state.withLock { state in
+            switch state.cursor.mode {
+            case .live:
+                return state.buffer.last?.playoutTime
+            case .delayed:
+                guard let index = state.cursor.currentIndex, state.buffer.contains(index) else {
+                    return state.buffer.last?.playoutTime
+                }
+                return state.buffer[index].playoutTime
+            }
+        }
+    }
+
+    /// Playout time of the oldest frame held.
+    public var oldestPlayoutTime: Timestamp? {
+        state.withLock { $0.buffer.first?.playoutTime }
     }
 
     /// The replay's keyframes with their position in the window, for a filmstrip.

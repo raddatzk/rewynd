@@ -29,7 +29,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
    A camera that was paired before lists the monitor by name and colour. Tapping it makes that monitor light up in its colour; the camera only connects after the user confirms it is the right one. With several monitors set up side by side, nothing connects to the wrong one by itself.
 3. The monitor shows the picture, initially live so the camera can be aligned.
 4. Set a delay. After an attempt, switch to the replay and watch it again, slower if needed.
-5. With additional cameras a tile view appears. Tapping a tile opens it full screen.
+5. With additional cameras a grid appears. Tapping a tile enlarges it; a grid button goes back. The controls stay the same and act on all cameras.
 
 ## Monitor features
 
@@ -44,7 +44,8 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 - Replay is the second step of the delay, not a mode of its own: exercise until an attempt felt right, then look at it.
 - Replay controls, top to bottom: back to the delay, single frame back/forward, play/pause, auto-replay (repeat or stop at the end), 0.25x to 2x; below them a filmstrip of the 2 × X seconds with handles for start and end and the playhead on it. The start handle begins in the middle.
 - "Back to the delay" ends the replay; the delayed picture continues without a gap.
-- Tiles: 1 to 4 cameras, layout adapts to the count.
+- Grid: 1 to 4 cameras. The number of columns is the one that shows the pictures largest (2×2 on a landscape iPad, rows on top of each other in portrait). A camera that drops keeps its tile until it comes back or is removed.
+- In the grid the replay is synchronised: every camera freezes the same instants on the monitor's clock and all follow one playhead, so one attempt is seen from every angle.
 
 ## Design
 
@@ -111,7 +112,7 @@ Monitor:  Network.framework -> RingBuffer -> PlaybackCursor -> AVSampleBufferDis
 - The simulator has no camera. `Capture` needs a test source so transport, buffer and display can be tested without an iPhone.
 - On a slow network, prefer lowering the bitrate or dropping frames up to the next keyframe over buffering without limit.
 - Mind iPhone rotation, heat and battery drain during long sessions.
-- Multiple streams load Wi-Fi and the decoder. Later, request a lower resolution in the tile view.
+- Multiple streams load Wi-Fi and the decoder. The monitor tells each camera its bit rate (8 Mbit/s alone, 6 with two, 4 each with three or four). Later, maybe request a lower resolution for tiles.
 
 ## Milestones
 
@@ -131,7 +132,7 @@ Up to 4 cameras, tile view, full screen.
 **Done when:** 4 streams run smoothly for 15 minutes and the failure of one camera does not disturb the others.
 
 ### Later, maybe
-Save clips to Photos, audio, 60 fps, synchronized replay of multiple angles, Mac or Apple TV as monitor, App Store release.
+Save clips to Photos, audio, 60 fps, Mac or Apple TV as monitor, App Store release.
 
 ## Non-goals
 

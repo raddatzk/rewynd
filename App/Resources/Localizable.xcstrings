@@ -41,12 +41,42 @@
         }
       }
     },
+    "%@ hat diese Kamera getrennt. Tippe auf den Monitor, um sie wieder zu verbinden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ disconnected this camera. Tap the monitor to connect it again."
+          }
+        }
+      }
+    },
+    "%@ hat diese Kamera vergessen. Scanne den QR-Code neu, um sie wieder zu verbinden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ forgot this camera. Scan the QR code again to connect it."
+          }
+        }
+      }
+    },
     "%@ kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ no longer knows this camera. Please scan the QR code again."
+          }
+        }
+      }
+    },
+    "%@ zeigt schon %lld Kameras. Trenne zuerst eine davon.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ already shows %2$lld cameras. Disconnect one of them first."
           }
         }
       }
@@ -131,6 +161,16 @@
         }
       }
     },
+    "Aktionen für %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
+          }
+        }
+      }
+    },
     "Alle Kameras vergessen": {
       "localizations": {
         "en": {
@@ -191,12 +231,32 @@
         }
       }
     },
+    "Ausprobieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it out"
+          }
+        }
+      }
+    },
     "Auto-Replay": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Auto replay"
+          }
+        }
+      }
+    },
+    "Bild läuft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture running"
           }
         }
       }
@@ -461,6 +521,26 @@
         }
       }
     },
+    "Entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generates test pictures on this device, to see the grid without more cameras."
+          }
+        }
+      }
+    },
     "Farbe": {
       "localizations": {
         "en": {
@@ -521,6 +601,16 @@
         }
       }
     },
+    "Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected cameras come back when you connect them again on the iPhone. Forgotten ones need to scan the QR code again."
+          }
+        }
+      }
+    },
     "Hier siehst du dich": {
       "localizations": {
         "en": {
@@ -547,6 +637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Camera"
+          }
+        }
+      }
+    },
+    "Kamera %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera %@"
           }
         }
       }
@@ -601,12 +701,12 @@
         }
       }
     },
-    "Kamerabild": {
+    "Kameras": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Camera picture"
+            "value": "Cameras"
           }
         }
       }
@@ -617,16 +717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No access to the camera. Allow it in Settings."
-          }
-        }
-      }
-    },
-    "Keine Kamera verbunden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No camera connected"
           }
         }
       }
@@ -747,6 +837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not connected"
+          }
+        }
+      }
+    },
+    "Noch keine Kamera gekoppelt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera paired yet."
           }
         }
       }
@@ -931,6 +1031,16 @@
         }
       }
     },
+    "Sie muss danach den QR-Code neu scannen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will need to scan the QR code again."
+          }
+        }
+      }
+    },
     "Speicher": {
       "localizations": {
         "en": {
@@ -1011,6 +1121,26 @@
         }
       }
     },
+    "Test %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test %lld"
+          }
+        }
+      }
+    },
+    "Testkameras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test cameras"
+          }
+        }
+      }
+    },
     "Testquelle aktiv": {
       "localizations": {
         "en": {
@@ -1071,6 +1201,16 @@
         }
       }
     },
+    "Verbunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
     "Vergessen": {
       "localizations": {
         "en": {
@@ -1081,12 +1221,22 @@
         }
       }
     },
-    "Vergessene Kameras müssen den QR-Code neu scannen.": {
+    "Vergessen …": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forgotten cameras have to scan the QR code again."
+            "value": "Forget …"
+          }
+        }
+      }
+    },
+    "Vergrößert diese Kamera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlarges this camera"
           }
         }
       }
@@ -1177,6 +1327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Random colour"
+          }
+        }
+      }
+    },
+    "Zur Übersicht aller Kameras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to all cameras"
           }
         }
       }
@@ -1367,6 +1527,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” wants to connect"
+          }
+        }
+      }
+    },
+    "„%@“ vergessen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget “%@”?"
+          }
+        }
+      }
+    },
+    "„%@“ wurde abgewiesen: Es sind schon %lld Kameras verbunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” was turned away: %2$lld cameras are already connected."
           }
         }
       }

@@ -32,6 +32,17 @@ Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the m
 - [ ] Lock the iPad for 10–30 s: after unlocking, the camera reconnects by itself.
 - [ ] Wi-Fi off on the iPhone: after a few seconds the camera asks whether Wi-Fi is on.
 
+## M3
+- [ ] Monitor settings › Testkameras 3: four tiles; in portrait they stack, in landscape 2×2.
+- [ ] Tap a tile: it grows to full screen, the grid button (top left) goes back.
+- [ ] Replay in the grid: all tiles show the same moment (compare the clocks of the test pictures).
+- [ ] Two or three real cameras: all stream at once; diagnostics show each camera's fps.
+- [ ] Disconnect one camera: its tile says the connection was lost, the others keep running; "Entfernen" takes the tile away.
+- [ ] Long press a tile, in the grid and full screen: "Trennen" and "Vergessen …". Trennen: the tile goes, the iPhone says the monitor disconnected it and does not reconnect by itself; tapping the monitor on the iPhone brings it back. Vergessen asks first, then the iPhone says it needs the QR code again.
+- [ ] Settings › Gekoppelte Kameras: each paired camera with "Verbunden"/"Nicht verbunden"; swipe left or the ••• button for "Trennen" and "Vergessen". Forgetting one leaves the others paired.
+- [ ] A fifth camera (e.g. with 3 test cameras and 2 real ones): it is turned away with a message on both sides.
+- [ ] 4 streams (real or test) for 15 minutes: smooth, memory levels off.
+
 ## Accessibility
 - [ ] Settings › Accessibility › Display & Text Size › Color Filters › Grayscale: modes and states still readable.
 - [ ] Settings › Accessibility › Display & Text Size › Increase Contrast: text and controls still clear.

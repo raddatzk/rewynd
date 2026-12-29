@@ -85,6 +85,7 @@ public protocol PairingStore: Sendable {
     func knownCameras() -> [KnownCamera]
     func save(_ camera: KnownCamera)
     func forgetAllCameras()
+    func forgetCamera(_ cameraID: String)
 
     func knownMonitors() -> [KnownMonitor]
     func save(_ monitor: KnownMonitor)
@@ -100,6 +101,7 @@ public final class InMemoryPairingStore: PairingStore {
     public func knownCameras() -> [KnownCamera] { cameras.withLock { Array($0.values) } }
     public func save(_ camera: KnownCamera) { cameras.withLock { $0[camera.cameraID] = camera } }
     public func forgetAllCameras() { cameras.withLock { $0.removeAll() } }
+    public func forgetCamera(_ cameraID: String) { cameras.withLock { $0[cameraID] = nil } }
 
     public func knownMonitors() -> [KnownMonitor] { monitors.withLock { Array($0.values) } }
     public func save(_ monitor: KnownMonitor) { monitors.withLock { $0[monitor.monitorID] = monitor } }
@@ -133,6 +135,11 @@ public final class KeychainPairingStore: PairingStore {
 
     public func forgetAllCameras() {
         SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: cameraService] as CFDictionary)
+    }
+
+    public func forgetCamera(_ cameraID: String) {
+        SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: cameraService,
+                       kSecAttrAccount: cameraID] as CFDictionary)
     }
 
     public func knownMonitors() -> [KnownMonitor] {
