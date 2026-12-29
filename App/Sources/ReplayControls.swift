@@ -43,7 +43,7 @@ struct ReplayControls<Trailing: View>: View {
         Button {
             model.select(model.mode == .live ? .live : .delayed)
         } label: {
-            Label(model.mode == .live ? String(localized: "Zurück zu Live") : String(localized: "Zurück zum Delay"),
+            Label(model.mode == .live ? String(localized: "Back to live") : String(localized: "Back to delay"),
                   systemImage: "arrow.uturn.backward")
                 .font(.subheadline.weight(.semibold))
         }
@@ -56,7 +56,7 @@ struct ReplayControls<Trailing: View>: View {
             Button { model.stepLoop(by: -1) } label: {
                 Image(systemName: "backward.frame.fill")
             }
-            .accessibilityLabel("Ein Bild zurück")
+            .accessibilityLabel("One frame back")
             Button { model.setLoopPaused(!state.isPaused) } label: {
                 Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
                     .font(.title2)
@@ -65,11 +65,11 @@ struct ReplayControls<Trailing: View>: View {
                     .background(Theme.loop, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.isPaused ? String(localized: "Abspielen") : String(localized: "Pause"))
+            .accessibilityLabel(state.isPaused ? String(localized: "Play") : String(localized: "Pause"))
             Button { model.stepLoop(by: 1) } label: {
                 Image(systemName: "forward.frame.fill")
             }
-            .accessibilityLabel("Ein Bild vor")
+            .accessibilityLabel("One frame forward")
         }
         .font(.title3)
     }
@@ -80,7 +80,7 @@ struct ReplayControls<Trailing: View>: View {
         return Button {
             model.setLoopAutoRepeat(!isOn)
         } label: {
-            Label("Auto-Replay", systemImage: "repeat")
+            Label("Auto replay", systemImage: "repeat")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -95,11 +95,11 @@ struct ReplayControls<Trailing: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityHint("Startet am Ende wieder von vorn")
+        .accessibilityHint("Starts over at the end")
     }
 
     private var speed: some View {
-        Picker("Tempo", selection: Binding(get: { state.rate }, set: { model.setLoopRate($0) })) {
+        Picker("Speed", selection: Binding(get: { state.rate }, set: { model.setLoopRate($0) })) {
             Text("¼×").tag(0.25)
             Text("½×").tag(0.5)
             Text("1×").tag(1.0)
@@ -136,8 +136,8 @@ struct FilmstripScrubber: View {
                     pictures(width: width)
                         .gesture(scrubGesture(width: width))
                         .accessibilityElement()
-                        .accessibilityLabel("Position im Replay")
-                        .accessibilityHint(model.filmstripCamera.map { String(localized: "Bilder von \($0.name)") } ?? "")
+                        .accessibilityLabel("Position in the replay")
+                        .accessibilityHint(model.filmstripCamera.map { String(localized: "Pictures from \($0.name)") } ?? "")
                         .accessibilityValue(secondsText(position - start))
                         .accessibilityAdjustableAction { direction in
                             model.stepLoop(by: direction == .increment ? 5 : -5)
@@ -237,7 +237,7 @@ struct FilmstripScrubber: View {
         .contentShape(Rectangle())
         .gesture(handleGesture(isStart: isStart, width: width))
         .accessibilityElement()
-        .accessibilityLabel(isStart ? String(localized: "Start des Replays") : String(localized: "Ende des Replays"))
+        .accessibilityLabel(isStart ? String(localized: "Replay start") : String(localized: "Replay end"))
         .accessibilityValue(relativeText(isStart ? start : end))
         .accessibilityAdjustableAction { direction in
             let delta = direction == .increment ? 0.5 : -0.5

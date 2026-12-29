@@ -66,7 +66,7 @@ def call(method: str, path: str, body: dict | None = None) -> dict:
 
 def main() -> None:
     bundle_id, version, build, notes_file = sys.argv[1:5]
-    locale = sys.argv[5] if len(sys.argv) > 5 else "de-DE"
+    locale = sys.argv[5] if len(sys.argv) > 5 else "en-US"
     with open(notes_file, encoding="utf-8") as f:
         notes = f.read().strip()[:4000]
     if not notes:

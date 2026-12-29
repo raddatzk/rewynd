@@ -21,30 +21,30 @@ struct AboutView: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Rewynd").font(.title2.bold())
-                    Text("Einmal machen, beliebig oft ansehen.")
+                    Text("Do it once, watch it as often as you like.")
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(.vertical, 4)
                 LabeledContent("Version", value: AppInfo.version)
             }
             Section {
-                Label("Rewynd arbeitet nur auf deinen Geräten: kein Konto, keine Cloud, keine Auswertung. Das Bild geht direkt vom iPhone zum iPad und nur dann in Fotos, wenn du es sicherst.",
+                Label("Rewynd works only on your devices: no account, no cloud, no analytics. The picture goes straight from the iPhone to the iPad, and into Photos only when you save it.",
                       systemImage: "lock.fill")
             } header: {
-                Text("Datenschutz")
+                Text("Privacy")
             }
             Section {
-                LabeledContent("Lizenz", value: AppInfo.license)
+                LabeledContent("Licence", value: AppInfo.license)
                 Link(destination: AppInfo.repository) {
-                    Label("Quellcode auf GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                    Label("Source Code on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Text("Rewynd nutzt nur Frameworks von Apple, keine Bibliotheken von Dritten.")
+                Text("Rewynd uses only Apple's frameworks, no third-party libraries.")
                     .foregroundStyle(Theme.textSecondary)
             } header: {
-                Text("Quellcode und Lizenz")
+                Text("Source Code and Licence")
             }
         }
-        .navigationTitle("Über Rewynd")
+        .navigationTitle("About Rewynd")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -59,19 +59,19 @@ struct DeveloperSettings: View {
             Section {
                 Stepper(value: Binding(get: { model.testCameraCount }, set: { model.setTestCameraCount($0) }),
                         in: 0...(model.testCameraCount + model.freeSlots)) {
-                    LabeledContent("Testkameras", value: "\(model.testCameraCount)")
+                    LabeledContent("Test cameras", value: "\(model.testCameraCount)")
                 }
             } footer: {
-                Text("Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen.")
+                Text("Generates test pictures on this device, to see the grid without more cameras.")
             }
             Section {
-                Button("Willkommen beim nächsten Start zeigen") { hasSeenWelcome = false }
+                Button("Show Welcome on Next Launch") { hasSeenWelcome = false }
                     .disabled(!hasSeenWelcome)
             } footer: {
-                Text("Wie beim ersten Start, ohne die App neu zu installieren.")
+                Text("As on first launch, without reinstalling the app.")
             }
         }
-        .navigationTitle("Für Entwickler")
+        .navigationTitle("For Developers")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

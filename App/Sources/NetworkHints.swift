@@ -46,7 +46,7 @@ struct NetworkHint: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if kind == .localNetworkDenied {
-                Button("Einstellungen öffnen") {
+                Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -74,21 +74,21 @@ struct NetworkHint: View {
 
     private var title: LocalizedStringKey {
         switch kind {
-        case .localNetworkDenied: "Lokales Netzwerk nicht erlaubt"
-        case .maybeWiFiOff: "Ist WLAN eingeschaltet?"
-        case .nothingFound: "Noch nichts gefunden"
-        case .other: "Netzwerkproblem"
+        case .localNetworkDenied: "Local network not allowed"
+        case .maybeWiFiOff: "Is Wi-Fi switched on?"
+        case .nothingFound: "Nothing found yet"
+        case .other: "Network problem"
         }
     }
 
     private var message: LocalizedStringKey {
         switch kind {
         case .localNetworkDenied:
-            "Ohne diese Erlaubnis finden sich Kamera und Monitor nicht. In den Einstellungen unter Rewynd „Lokales Netzwerk“ einschalten."
+            "Without this permission camera and monitor can't find each other. Turn on “Local Network” for Rewynd in Settings."
         case .maybeWiFiOff:
-            "Ein WLAN-Netz ist nicht nötig, aber WLAN muss auf beiden Geräten eingeschaltet sein."
+            "A Wi-Fi network isn't needed, but Wi-Fi must be switched on on both devices."
         case .nothingFound(let peer):
-            "Läuft auf dem anderen Gerät „\(peer)“ und ist es in der Nähe?"
+            "Is the other device running “\(peer)” and nearby?"
         case .other(let text):
             "\(text)"
         }

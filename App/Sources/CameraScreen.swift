@@ -35,7 +35,7 @@ struct CameraScreen: View {
                     connectedFooter
                 default:
                     connectedFooter
-                    Button("Code eingeben") { showsCodeEntry = true }
+                    Button("Enter code") { showsCodeEntry = true }
                         .font(.footnote)
                 }
             }
@@ -58,9 +58,9 @@ struct CameraScreen: View {
     private func searchingFooter(_ name: String) -> some View {
         HStack(spacing: 12) {
             ProgressView()
-            Text("Suche \(name) …")
+            Text("Looking for \(name) …")
             Spacer()
-            Button("Abbrechen") { model.cancelSearch() }
+            Button("Cancel") { model.cancelSearch() }
         }
         .padding(12)
         .background(Theme.chrome, in: RoundedRectangle(cornerRadius: 16))
@@ -72,8 +72,8 @@ struct CameraScreen: View {
         } else if model.usesTestSource {
             VStack(spacing: 8) {
                 Image(systemName: "testtube.2").font(.largeTitle)
-                Text("Testquelle aktiv").font(.headline)
-                Text("Sendet ein bewegtes Testbild mit Uhrzeit.").foregroundStyle(.secondary)
+                Text("Test source active").font(.headline)
+                Text("Sends a moving test picture with the time.").foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -84,13 +84,13 @@ struct CameraScreen: View {
     private var connectedFooter: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(model.statistics.sentFrames) Frames gesendet · \(model.statistics.droppedFrames) verworfen")
-                Text("Warteschlange \(model.statistics.pendingBytes / 1024) KB")
+                Text("\(model.statistics.sentFrames) frames sent · \(model.statistics.droppedFrames) dropped")
+                Text("Queue \(model.statistics.pendingBytes / 1024) KB")
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             Spacer()
-            Button("Trennen", role: .destructive) { model.disconnect() }
+            Button("Disconnect", role: .destructive) { model.disconnect() }
                 .buttonStyle(.bordered)
                 .tint(Theme.signal)
         }
@@ -100,12 +100,12 @@ struct CameraScreen: View {
 
     private var statusText: String {
         switch model.linkState {
-        case .idle: String(localized: "Nicht verbunden")
-        case .searching(let name): String(localized: "Suche \(name) …")
-        case .connecting(let name): String(localized: "Verbinde mit \(name) …")
-        case .connected(let name): String(localized: "Sendet an \(name)")
-        case .reconnecting(let name, _): String(localized: "Verbindung zu \(name) verloren, verbinde neu …")
-        case .paused(let name): String(localized: "Pausiert, verbindet sich wieder mit \(name)")
+        case .idle: String(localized: "Not connected")
+        case .searching(let name): String(localized: "Looking for \(name) …")
+        case .connecting(let name): String(localized: "Connecting to \(name) …")
+        case .connected(let name): String(localized: "Streaming to \(name)")
+        case .reconnecting(let name, _): String(localized: "Lost connection to \(name), reconnecting …")
+        case .paused(let name): String(localized: "Paused, will reconnect to \(name)")
         }
     }
 
@@ -140,15 +140,15 @@ private struct PairingPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("QR-Code des Monitors ins Bild halten", systemImage: "qrcode.viewfinder")
+            Label("Point the camera at the monitor's QR code", systemImage: "qrcode.viewfinder")
                 .font(.headline)
-            Text("Auf dem iPad „Monitor“ wählen. Gekoppelte Monitore unten antippen.")
+            Text("Choose “Monitor” on the iPad. Tap a paired monitor below.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if model.monitors.isEmpty {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Suche nach Monitoren …").font(.subheadline)
+                    Text("Looking for monitors …").font(.subheadline)
                 }
             }
             ForEach(model.monitors) { monitor in
@@ -160,7 +160,7 @@ private struct PairingPanel: View {
                             .accessibilityHidden(true)
                         Text(monitor.name)
                         Spacer()
-                        Text(known ? String(localized: "gekoppelt") : String(localized: "nicht gekoppelt"))
+                        Text(known ? String(localized: "paired") : String(localized: "not paired"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if known { Image(systemName: "chevron.right") }
@@ -175,7 +175,7 @@ private struct PairingPanel: View {
                                                   searchingLong: model.searchingLong, peer: String(localized: "Monitor")) {
                 NetworkHint(kind: hint)
             }
-            Button("Code eingeben") { showsCodeEntry = true }
+            Button("Enter code") { showsCodeEntry = true }
                 .font(.footnote)
         }
         .padding()
@@ -199,7 +199,7 @@ private struct ConnectConfirmation: View {
                     if confirmation.identify == .lighting { ProgressView().tint(Theme.background) }
                 }
             VStack(spacing: 6) {
-                Text("Mit „\(monitor.name)“ verbinden?")
+                Text("Connect to “\(monitor.name)”?")
                     .font(.title3.bold())
                     .multilineTextAlignment(.center)
                 Text(statusText)
@@ -208,12 +208,12 @@ private struct ConnectConfirmation: View {
                     .multilineTextAlignment(.center)
             }
             HStack(spacing: 12) {
-                Button("Abbrechen", role: .cancel) { model.cancelConfirmation() }
+                Button("Cancel", role: .cancel) { model.cancelConfirmation() }
                     .buttonStyle(.bordered)
-                Button("Nochmal aufleuchten") { model.identifyAgain() }
+                Button("Light up again") { model.identifyAgain() }
                     .buttonStyle(.bordered)
                     .disabled(confirmation.identify == .lighting)
-                Button("Verbinden") { model.confirmConnect() }
+                Button("Connect") { model.confirmConnect() }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
             }
@@ -223,9 +223,9 @@ private struct ConnectConfirmation: View {
 
     private var statusText: String {
         switch confirmation.identify {
-        case .lighting: String(localized: "Der Monitor wird gleich aufleuchten …")
-        case .identified: String(localized: "Der gewählte Monitor leuchtet jetzt in seiner Farbe auf, bei laufendem Bild nur am Rand. Ist es der richtige?")
-        case .noAnswer: String(localized: "Der Monitor antwortet nicht. Ist er eingeschaltet und auf „Monitor“?")
+        case .lighting: String(localized: "The monitor will light up in a moment …")
+        case .identified: String(localized: "The chosen monitor now lights up in its colour (only at the edge while it shows a picture). Is it the right one?")
+        case .noAnswer: String(localized: "The monitor isn't responding. Is it switched on and set to “Monitor”?")
         }
     }
 }
@@ -245,15 +245,15 @@ private struct CodeEntry: View {
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
                 } footer: {
-                    Text("Den Code findest du auf dem Monitor unter „Kamera hinzufügen“ → „Code als Text“.")
+                    Text("You'll find the code on the monitor under “Add camera” → “Code as text”.")
                 }
             }
-            .navigationTitle("Code eingeben")
+            .navigationTitle("Enter code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Koppeln") {
+                    Button("Pair") {
                         submit(text)
                         dismiss()
                     }
@@ -300,7 +300,7 @@ struct GridButton: View {
                 .background(Theme.chrome, in: Circle())
                 .contentShape(Circle())
         }
-        .accessibilityLabel("Zur Übersicht aller Kameras")
+        .accessibilityLabel("Back to all cameras")
     }
 }
 
@@ -317,7 +317,7 @@ struct BackButton: View {
                 .background(Theme.chrome, in: Circle())
                 .contentShape(Circle())
         }
-        .accessibilityLabel("Zurück zur Rollenwahl")
+        .accessibilityLabel("Back to role selection")
     }
 }
 

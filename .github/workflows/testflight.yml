@@ -117,7 +117,7 @@ jobs:
       - name: What to Test in TestFlight
         env:
           ASC_KEY_PATH: ${{ env.KEY_PATH }}
-          LOCALE: ${{ vars.ASC_LOCALE || 'de-DE' }}
+          LOCALE: ${{ vars.ASC_LOCALE || 'en-US' }}
         run: |
           python3 ci/testflight_notes.py me.raddatz.rewynd \
             "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.build }}" \

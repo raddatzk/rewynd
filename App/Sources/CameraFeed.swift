@@ -183,7 +183,7 @@ enum CameraSide: String, CaseIterable, Sendable {
 final class LocalCamera {
     static let id = "local"
     static var name: String {
-        UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "Dieses iPad") : String(localized: "Dieses iPhone")
+        UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "This iPad") : String(localized: "This iPhone")
     }
 
     let side: CameraSide

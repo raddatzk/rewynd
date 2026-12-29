@@ -129,7 +129,7 @@ final class CameraModel {
         // A new code may replace a link that is not streaming (e.g. a monitor that no longer answers).
         if case .connected = linkState { return }
         guard let code = PairingCode(text: text) else {
-            pairingMessage = String(localized: "Das ist kein Rewynd-Code.")
+            pairingMessage = String(localized: "That's not a Rewynd code.")
             return
         }
         startPairing(with: code)
@@ -155,7 +155,7 @@ final class CameraModel {
     /// Tapping a monitor in the list. A paired one lights up and the user confirms; others need the QR code.
     func select(_ monitor: DiscoveredMonitor) {
         guard knownMonitor(for: monitor) != nil else {
-            pairingMessage = String(localized: "Diese Kamera ist mit \(monitor.name) noch nicht gekoppelt. QR-Code auf dem Monitor scannen.")
+            pairingMessage = String(localized: "This camera isn't paired with \(monitor.name) yet. Scan the QR code on the monitor.")
             return
         }
         pairingMessage = nil
@@ -208,7 +208,7 @@ final class CameraModel {
                     self.store.forgetMonitor(known.monitorID)
                     self.refreshKnownMonitors()
                     self.confirmation = nil
-                    self.pairingMessage = String(localized: "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.")
+                    self.pairingMessage = String(localized: "\(monitor.name) no longer knows this camera. Please scan the QR code again.")
                 }
             }
         }
@@ -402,12 +402,12 @@ final class CameraModel {
             case nil: wasKnown = false
             }
             pairingMessage = wasKnown
-                ? String(localized: "\(monitor.name) kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.")
-                : String(localized: "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen.")
+                ? String(localized: "\(monitor.name) no longer knows this camera. Please scan the QR code again.")
+                : String(localized: "The code is invalid or has expired. Please scan the current QR code.")
             refreshKnownMonitors()
             endLink()
         case .notAnswering:
-            pairingMessage = String(localized: "\(monitor.name) antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen.")
+            pairingMessage = String(localized: "\(monitor.name) isn't responding. Is the monitor locked or the app closed? If it forgot this camera, please scan the QR code again.")
         case .disconnected(let reason):
             linkState = .reconnecting(monitor.name, reason: reason)
             updateScanning()
@@ -420,15 +420,15 @@ final class CameraModel {
                 // Scanning it again would only be turned away again.
                 scanFilter.refuse(code)
             }
-            pairingMessage = String(localized: "\(monitor.name) zeigt schon \(MonitorReceiver.maximumCameras) Kameras. Trenne zuerst eine davon.")
+            pairingMessage = String(localized: "\(monitor.name) already shows \(MonitorReceiver.maximumCameras) cameras. Disconnect one of them first.")
             endLink()
         case .dismissed(let forgotten):
             // Paired monitors are only joined on a tap, so this stays apart until someone wants it back.
             if forgotten {
                 refreshKnownMonitors()
-                pairingMessage = String(localized: "\(monitor.name) hat diese Kamera vergessen. Scanne den QR-Code neu, um sie wieder zu verbinden.")
+                pairingMessage = String(localized: "\(monitor.name) forgot this camera. Scan the QR code again to connect it.")
             } else {
-                pairingMessage = String(localized: "\(monitor.name) hat diese Kamera getrennt. Tippe auf den Monitor, um sie wieder zu verbinden.")
+                pairingMessage = String(localized: "\(monitor.name) disconnected this camera. Tap the monitor to connect it again.")
             }
             endLink()
         }
@@ -450,19 +450,19 @@ final class CameraModel {
 
     static func text(for reason: CameraCapture.InterruptionReason) -> String {
         switch reason {
-        case .background: String(localized: "App im Hintergrund")
-        case .usedByAnotherApp: String(localized: "Eine andere App nutzt die Kamera")
-        case .multipleForegroundApps: String(localized: "Kamera nicht verfügbar, während mehrere Apps im Vordergrund sind")
-        case .systemPressure: String(localized: "Gerät zu warm, Kamera pausiert")
-        case .other: String(localized: "Kamera unterbrochen")
+        case .background: String(localized: "App in the background")
+        case .usedByAnotherApp: String(localized: "Another app is using the camera")
+        case .multipleForegroundApps: String(localized: "Camera unavailable while several apps are in the foreground")
+        case .systemPressure: String(localized: "Device too warm, camera paused")
+        case .other: String(localized: "Camera interrupted")
         }
     }
 
     private static func text(for error: CameraCapture.CaptureError) -> String {
         switch error {
-        case .noCamera: String(localized: "Dieses Gerät hat keine Rückkamera.")
-        case .cannotAddInput, .cannotAddOutput: String(localized: "Die Kamera konnte nicht eingerichtet werden.")
-        case .accessDenied: String(localized: "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.")
+        case .noCamera: String(localized: "This device has no back camera.")
+        case .cannotAddInput, .cannotAddOutput: String(localized: "The camera couldn't be set up.")
+        case .accessDenied: String(localized: "No access to the camera. Allow it in Settings.")
         }
     }
 }

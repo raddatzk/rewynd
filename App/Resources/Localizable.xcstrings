@@ -1,9 +1,9 @@
 {
-  "sourceLanguage": "de",
+  "sourceLanguage": "en",
   "strings": {
     "%@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@"
@@ -13,137 +13,117 @@
     },
     "%@ / %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ / %2$@"
+            "value": "%@ / %@"
           }
         }
       }
     },
-    "%@ antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen.": {
+    "%@ already shows %lld cameras. Disconnect one of them first.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ isn't responding. Is the monitor locked or the app closed? If it forgot this camera, please scan the QR code again."
+            "value": "%@ zeigt schon %lld Kameras. Trenne zuerst eine davon."
           }
         }
       }
     },
-    "%@ belegt · %@ frei · %lld Warnungen": {
+    "%@ disconnected this camera. Tap the monitor to connect it again.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ used · %@ free · %lld warnings"
+            "value": "%@ hat diese Kamera getrennt. Tippe auf den Monitor, um sie wieder zu verbinden."
           }
         }
       }
     },
-    "%@ hat diese Kamera getrennt. Tippe auf den Monitor, um sie wieder zu verbinden.": {
+    "%@ forgot this camera. Scan the QR code again to connect it.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ disconnected this camera. Tap the monitor to connect it again."
+            "value": "%@ hat diese Kamera vergessen. Scanne den QR-Code neu, um sie wieder zu verbinden."
           }
         }
       }
     },
-    "%@ hat diese Kamera vergessen. Scanne den QR-Code neu, um sie wieder zu verbinden.": {
+    "%@ isn't responding. Is the monitor locked or the app closed? If it forgot this camera, please scan the QR code again.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ forgot this camera. Scan the QR code again to connect it."
+            "value": "%@ antwortet nicht. Ist der Monitor gesperrt oder die App geschlossen? Falls er diese Kamera vergessen hat, bitte den QR-Code neu scannen."
           }
         }
       }
     },
-    "%@ kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen.": {
+    "%@ no longer knows this camera. Please scan the QR code again.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ no longer knows this camera. Please scan the QR code again."
+            "value": "%@ kennt diese Kamera nicht mehr. Bitte den QR-Code neu scannen."
           }
         }
       }
     },
-    "%@ zeigt schon %lld Kameras. Trenne zuerst eine davon.": {
+    "%@ used · %@ free · %lld warnings": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ already shows %2$lld cameras. Disconnect one of them first."
+            "value": "%@ belegt · %@ frei · %lld Warnungen"
           }
         }
       }
     },
-    "%@ · %@ · %lld Frames": {
+    "%@ · %@ · %lld frames": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · %@ · %lld frames"
+            "value": "%@ · %@ · %lld Frames"
           }
         }
       }
     },
-    "%lld Frames gesendet · %lld verworfen": {
+    "%lld fps · %lld frames · %lld restarts": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld frames sent · %lld dropped"
+            "value": "%lld fps · %lld Frames · %lld Neustarts"
           }
         }
       }
     },
-    "%lld Videos in Fotos gesichert, eins ging nicht.": {
+    "%lld fps · %lld stored · %lld dropped · %lld evicted": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved %lld videos to Photos, one failed."
+            "value": "%lld fps · %lld gespeichert · %lld verworfen · %lld entfernt"
           }
         }
       }
     },
-    "%lld Videos in Fotos gesichert.": {
+    "%lld frames sent · %lld dropped": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved %lld videos to Photos."
-          }
-        }
-      }
-    },
-    "%lld fps · %lld Frames · %lld Neustarts": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld fps · %lld frames · %lld restarts"
-          }
-        }
-      }
-    },
-    "%lld fps · %lld gespeichert · %lld verworfen · %lld entfernt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld fps · %lld stored · %lld dropped · %lld evicted"
+            "value": "%lld Frames gesendet · %lld verworfen"
           }
         }
       }
     },
     "1×": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "1×"
@@ -153,7 +133,7 @@
     },
     "2×": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "2×"
@@ -161,209 +141,349 @@
         }
       }
     },
-    "Abbrechen": {
+    "A Wi-Fi network isn't needed, but Wi-Fi must be switched on on both devices.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancel"
+            "value": "Ein WLAN-Netz ist nicht nötig, aber WLAN muss auf beiden Geräten eingeschaltet sein."
           }
         }
       }
     },
-    "Abspielen": {
+    "About Rewynd": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play"
+            "value": "Über Rewynd"
           }
         }
       }
     },
-    "Aktionen für %@": {
+    "Actions for %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actions for %@"
+            "value": "Aktionen für %@"
           }
         }
       }
     },
-    "Alle %lld Plätze sind belegt.": {
+    "Add camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "All %lld places are taken."
+            "value": "Kamera hinzufügen"
           }
         }
       }
     },
-    "Alle %lld sichern, ca. %@": {
+    "All %lld places are taken.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save All %1$lld, about %2$@"
+            "value": "Alle %lld Plätze sind belegt."
           }
         }
       }
     },
-    "Alle Kameras vergessen": {
+    "Another app is using the camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget all cameras"
+            "value": "Eine andere App nutzt die Kamera"
           }
         }
       }
     },
-    "Alle gekoppelten Kameras vergessen?": {
+    "App in the background": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget all paired cameras?"
+            "value": "App im Hintergrund"
           }
         }
       }
     },
-    "Anschauen": {
+    "As on first launch, without reinstalling the app.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Watch"
+            "value": "Wie beim ersten Start, ohne die App neu zu installieren."
           }
         }
       }
     },
-    "Anzeige": {
+    "Auto replay": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Display"
+            "value": "Auto-Replay"
           }
         }
       }
     },
-    "App im Hintergrund": {
+    "Back": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App in the background"
+            "value": "Hinten"
           }
         }
       }
     },
-    "Auf dem iPad „Monitor“ wählen. Gekoppelte Monitore unten antippen.": {
+    "Back to all cameras": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose “Monitor” on the iPad. Tap a paired monitor below."
+            "value": "Zur Übersicht aller Kameras"
           }
         }
       }
     },
-    "Auf dem iPhone „Kamera“ wählen und diesen Code ins Bild halten.": {
+    "Back to delay": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose “Camera” on the iPhone and point it at this code."
+            "value": "Zurück zum Delay"
           }
         }
       }
     },
-    "Ausrichten": {
+    "Back to live": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set Up"
+            "value": "Zurück zu Live"
           }
         }
       }
     },
-    "Ausschalten": {
+    "Back to role selection": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn Off"
+            "value": "Zurück zur Rollenwahl"
           }
         }
       }
     },
-    "Auto-Replay": {
+    "Buffer": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto replay"
+            "value": "Puffer"
           }
         }
       }
     },
-    "Bild läuft": {
+    "Buffer filling, picture in %lld s": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Picture running"
+            "value": "Puffer füllt sich, Bild in %lld s"
           }
         }
       }
     },
-    "Bilder von %@": {
+    "Camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pictures from %@"
+            "value": "Kamera"
           }
         }
       }
     },
-    "Code als Text": {
+    "Camera %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Code as text"
+            "value": "Kamera %@"
           }
         }
       }
     },
-    "Code ausblenden": {
+    "Camera interrupted": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide code"
+            "value": "Kamera unterbrochen"
           }
         }
       }
     },
-    "Code eingeben": {
+    "Camera paused, e.g. because the app is in the background.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter code"
+            "value": "Kamera pausiert, z. B. weil die App im Hintergrund ist."
+          }
+        }
+      }
+    },
+    "Camera paused: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera pausiert: %@"
+          }
+        }
+      }
+    },
+    "Camera unavailable while several apps are in the foreground": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera nicht verfügbar, während mehrere Apps im Vordergrund sind"
+          }
+        }
+      }
+    },
+    "Cameras": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameras"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Choose “Camera” on the iPhone and point it at this code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone „Kamera“ wählen und diesen Code ins Bild halten."
+          }
+        }
+      }
+    },
+    "Choose “Monitor” on the iPad. Tap a paired monitor below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPad „Monitor“ wählen. Gekoppelte Monitore unten antippen."
+          }
+        }
+      }
+    },
+    "Code as text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code als Text"
+          }
+        }
+      }
+    },
+    "Colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden"
+          }
+        }
+      }
+    },
+    "Connect to “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit „%@“ verbinden?"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden"
+          }
+        }
+      }
+    },
+    "Connecting to %@ …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde mit %@ …"
+          }
+        }
+      }
+    },
+    "Connection lost": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung verloren"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
           }
         }
       }
     },
     "DELAY %lld s": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "DELAY %lld s"
@@ -371,59 +491,9 @@
         }
       }
     },
-    "Das Bild kommt verzögert. Mach deine Übung so lange, bis du meinst, sie sitzt, und schau dir zwischendurch zu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The picture comes delayed. Keep practising until you think you've got it, and watch yourself in between."
-          }
-        }
-      }
-    },
-    "Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The replay shows twice that time up to now. The last delay is selected: from the picture that was just on screen."
-          }
-        }
-      }
-    },
-    "Das Video konnte nicht gesichert werden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The video could not be saved."
-          }
-        }
-      }
-    },
-    "Das ist kein Rewynd-Code.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That's not a Rewynd code."
-          }
-        }
-      }
-    },
-    "Datenschutz": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privacy"
-          }
-        }
-      }
-    },
     "Delay": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Delay"
@@ -433,7 +503,7 @@
     },
     "Delay %lld s": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Delay %lld s"
@@ -441,569 +511,299 @@
         }
       }
     },
-    "Delay, %lld Sekunden": {
+    "Delay, %lld seconds": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delay, %lld seconds"
+            "value": "Delay, %lld Sekunden"
           }
         }
       }
     },
-    "Den Code findest du auf dem Monitor unter „Kamera hinzufügen“ → „Code als Text“.": {
+    "Device too warm, camera paused": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "You'll find the code on the monitor under “Add camera” → “Code as text”."
+            "value": "Gerät zu warm, Kamera pausiert"
           }
         }
       }
     },
-    "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen.": {
+    "Disconnect": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The code is invalid or has expired. Please scan the current QR code."
+            "value": "Trennen"
           }
         }
       }
     },
-    "Der Monitor antwortet nicht. Ist er eingeschaltet und auf „Monitor“?": {
+    "Disconnected cameras come back when you connect them again on the iPhone. Forgotten ones need to scan the QR code again.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The monitor isn't responding. Is it switched on and set to “Monitor”?"
+            "value": "Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen."
           }
         }
       }
     },
-    "Der Monitor wird gleich aufleuchten …": {
+    "Display": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The monitor will light up in a moment …"
+            "value": "Anzeige"
           }
         }
       }
     },
-    "Der Name erscheint auf den Kameras. Bei mehreren Monitoren hilft er, den richtigen zu wählen. Du kannst ihn später in den Einstellungen ändern.": {
+    "Do it once, watch it as often as you like.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The name appears on the cameras. With several monitors it helps to pick the right one. You can change it later in Settings."
+            "value": "Einmal machen, beliebig oft ansehen."
           }
         }
       }
     },
-    "Der gewählte Monitor leuchtet jetzt in seiner Farbe auf, bei laufendem Bild nur am Rand. Ist es der richtige?": {
+    "Done": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chosen monitor now lights up in its colour (only at the edge while it shows a picture). Is it the right one?"
+            "value": "Fertig"
           }
         }
       }
     },
-    "Diagnose ausblenden": {
+    "Each camera becomes its own video, all starting at the same moment.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide diagnostics"
+            "value": "Jede Kamera wird ein eigenes Video, alle beginnen im selben Moment."
           }
         }
       }
     },
-    "Diagnose einblenden": {
+    "Enlarges this camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show diagnostics"
+            "value": "Vergrößert diese Kamera"
           }
         }
       }
     },
-    "Die Kamera konnte nicht eingerichtet werden.": {
+    "Enter code": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The camera couldn't be set up."
+            "value": "Code eingeben"
           }
         }
       }
     },
-    "Die Kamera meldet einen Fehler.": {
+    "Films you": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The camera reports an error."
+            "value": "Filmt dich"
           }
         }
       }
     },
-    "Die Kamera wurde dabei gedreht, deshalb ist ein Video kürzer.": {
+    "For Developers": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "The camera was turned meanwhile, so one video is shorter."
+            "value": "Für Entwickler"
           }
         }
       }
     },
-    "Diese Kamera ist mit %@ noch nicht gekoppelt. QR-Code auf dem Monitor scannen.": {
+    "Forget": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This camera isn't paired with %@ yet. Scan the QR code on the monitor."
+            "value": "Vergessen"
           }
         }
       }
     },
-    "Dieser Monitor": {
+    "Forget all cameras": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This monitor"
+            "value": "Alle Kameras vergessen"
           }
         }
       }
     },
-    "Dieses Gerät hat keine Frontkamera.": {
+    "Forget all paired cameras?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device has no front camera."
+            "value": "Alle gekoppelten Kameras vergessen?"
           }
         }
       }
     },
-    "Dieses Gerät hat keine Rückkamera.": {
+    "Forget “%@”?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This device has no back camera."
+            "value": "„%@“ vergessen?"
           }
         }
       }
     },
-    "Dieses iPad": {
+    "Forget …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPad"
+            "value": "Vergessen …"
           }
         }
       }
     },
-    "Dieses iPhone": {
+    "Freeze the last seconds, watch them slowly and frame by frame, and save them to Photos.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone"
+            "value": "Halte die letzten Sekunden fest, schau sie langsam und Bild für Bild an und sichere sie in Fotos."
           }
         }
       }
     },
-    "Eigene Kamera mitnutzen": {
+    "Front": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use this device's camera too"
+            "value": "Vorne"
           }
         }
       }
     },
-    "Ein Bild vor": {
+    "Front films you while you watch. Back when someone else holds the device and films you.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "One frame forward"
+            "value": "Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt."
           }
         }
       }
     },
-    "Ein Bild zurück": {
+    "Generates test pictures on this device, to see the grid without more cameras.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "One frame back"
+            "value": "Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen."
           }
         }
       }
     },
-    "Ein WLAN-Netz ist nicht nötig, aber WLAN muss auf beiden Geräten eingeschaltet sein.": {
+    "Help and Info": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Wi-Fi network isn't needed, but Wi-Fi must be switched on on both devices."
+            "value": "Hilfe und Info"
           }
         }
       }
     },
-    "Eine andere App nutzt die Kamera": {
+    "Hide code": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another app is using the camera"
+            "value": "Code ausblenden"
           }
         }
       }
     },
-    "Einmal machen, beliebig oft ansehen.": {
+    "Hide diagnostics": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do it once, watch it as often as you like."
+            "value": "Diagnose ausblenden"
           }
         }
       }
     },
-    "Einstellungen": {
+    "How It Works": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Settings"
+            "value": "So funktioniert's"
           }
         }
       }
     },
-    "Einstellungen öffnen": {
+    "How Rewynd Works": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Settings"
+            "value": "So funktioniert Rewynd"
           }
         }
       }
     },
-    "Empfangen": {
+    "Is Wi-Fi switched on?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Received"
+            "value": "Ist WLAN eingeschaltet?"
           }
         }
       }
     },
-    "Ende des Replays": {
+    "Is the other device running “%@” and nearby?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replay end"
+            "value": "Läuft auf dem anderen Gerät „%@“ und ist es in der Nähe?"
           }
         }
       }
     },
-    "Entfernen": {
+    "It will need to scan the QR code again.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove"
-          }
-        }
-      }
-    },
-    "Erzeugt Testbilder auf diesem Gerät, um das Raster ohne weitere Kameras zu sehen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Generates test pictures on this device, to see the grid without more cameras."
-          }
-        }
-      }
-    },
-    "Farbe": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colour"
-          }
-        }
-      }
-    },
-    "Fertig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        }
-      }
-    },
-    "Filmt dich": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Films you"
-          }
-        }
-      }
-    },
-    "Für Entwickler": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For Developers"
-          }
-        }
-      }
-    },
-    "Gekoppelte Kameras": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paired cameras"
-          }
-        }
-      }
-    },
-    "Gekoppelte Kameras: auf dem iPhone diesen Monitor antippen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paired cameras: tap this monitor on the iPhone."
-          }
-        }
-      }
-    },
-    "Gerät zu warm, Kamera pausiert": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Device too warm, camera paused"
-          }
-        }
-      }
-    },
-    "Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnected cameras come back when you connect them again on the iPhone. Forgotten ones need to scan the QR code again."
-          }
-        }
-      }
-    },
-    "Halte die letzten Sekunden fest, schau sie langsam und Bild für Bild an und sichere sie in Fotos.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freeze the last seconds, watch them slowly and frame by frame, and save them to Photos."
-          }
-        }
-      }
-    },
-    "Hier siehst du dich": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch yourself here"
-          }
-        }
-      }
-    },
-    "Hilfe und Info": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Help and Info"
-          }
-        }
-      }
-    },
-    "Hinten": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back"
-          }
-        }
-      }
-    },
-    "Ist WLAN eingeschaltet?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Is Wi-Fi switched on?"
-          }
-        }
-      }
-    },
-    "Jede Kamera wird ein eigenes Video, alle beginnen im selben Moment.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each camera becomes its own video, all starting at the same moment."
-          }
-        }
-      }
-    },
-    "Kamera": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera"
-          }
-        }
-      }
-    },
-    "Kamera %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera %@"
-          }
-        }
-      }
-    },
-    "Kamera hinzufügen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add camera"
-          }
-        }
-      }
-    },
-    "Kamera koppeln": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pair a camera"
-          }
-        }
-      }
-    },
-    "Kamera nicht verfügbar, während mehrere Apps im Vordergrund sind": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera unavailable while several apps are in the foreground"
-          }
-        }
-      }
-    },
-    "Kamera pausiert, z. B. weil die App im Hintergrund ist.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera paused, e.g. because the app is in the background."
-          }
-        }
-      }
-    },
-    "Kamera pausiert: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera paused: %@"
-          }
-        }
-      }
-    },
-    "Kamera unterbrochen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Camera interrupted"
-          }
-        }
-      }
-    },
-    "Kameras": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cameras"
-          }
-        }
-      }
-    },
-    "Kein Zugriff auf Fotos. In den Einstellungen unter Rewynd › Fotos erlauben.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No access to Photos. Allow it in Settings under Rewynd › Photos."
-          }
-        }
-      }
-    },
-    "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No access to the camera. Allow it in Settings."
-          }
-        }
-      }
-    },
-    "Koppeln": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pair"
+            "value": "Sie muss danach den QR-Code neu scannen."
           }
         }
       }
     },
     "LIVE": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "LIVE"
@@ -1011,9 +811,39 @@
         }
       }
     },
+    "Let's Go": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht's"
+          }
+        }
+      }
+    },
+    "Licence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz"
+          }
+        }
+      }
+    },
+    "Light up again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nochmal aufleuchten"
+          }
+        }
+      }
+    },
     "Live": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Live"
@@ -1021,69 +851,69 @@
         }
       }
     },
-    "Lizenz": {
+    "Local network not allowed": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Licence"
+            "value": "Lokales Netzwerk nicht erlaubt"
           }
         }
       }
     },
-    "Lokales Netzwerk nicht erlaubt": {
+    "Looking for %@ …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local network not allowed"
+            "value": "Suche %@ …"
           }
         }
       }
     },
-    "Los geht's": {
+    "Looking for monitors …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let's Go"
+            "value": "Suche nach Monitoren …"
           }
         }
       }
     },
-    "Läuft auf dem anderen Gerät „%@“ und ist es in der Nähe?": {
+    "Lost connection to %@, reconnecting …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is the other device running “%@” and nearby?"
+            "value": "Verbindung zu %@ verloren, verbinde neu …"
           }
         }
       }
     },
-    "Lücke, Abstand %@": {
+    "Lost connection to %@. Waiting for the camera …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "gap, lag %@"
+            "value": "Verbindung zu %@ verloren. Warte auf die Kamera …"
           }
         }
       }
     },
-    "Mit „%@“ verbinden?": {
+    "Memory": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to “%@”?"
+            "value": "Speicher"
           }
         }
       }
     },
     "Monitor": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Monitor"
@@ -1093,7 +923,7 @@
     },
     "Name": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Name"
@@ -1101,89 +931,159 @@
         }
       }
     },
-    "Name und Farbe erscheinen auf den Kameras. Bei mehreren Monitoren hilft das, den richtigen zu wählen.": {
+    "Name and colour appear on the cameras. With several monitors this helps to pick the right one.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name and colour appear on the cameras. With several monitors this helps to pick the right one."
+            "value": "Name und Farbe erscheinen auf den Kameras. Bei mehreren Monitoren hilft das, den richtigen zu wählen."
           }
         }
       }
     },
-    "Netzwerkproblem": {
+    "Network problem": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Network problem"
+            "value": "Netzwerkproblem"
           }
         }
       }
     },
-    "Nicht verbunden": {
+    "No access to Photos. Allow it in Settings under Rewynd › Photos.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not connected"
+            "value": "Kein Zugriff auf Fotos. In den Einstellungen unter Rewynd › Fotos erlauben."
           }
         }
       }
     },
-    "Noch keine Kamera gekoppelt.": {
+    "No access to the camera. Allow it in Settings.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "No camera paired yet."
+            "value": "Kein Zugriff auf die Kamera. In den Einstellungen erlauben."
           }
         }
       }
     },
-    "Noch nichts gefunden": {
+    "No camera paired yet.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing found yet"
+            "value": "Noch keine Kamera gekoppelt."
           }
         }
       }
     },
-    "Nochmal aufleuchten": {
+    "No pictures arrived at this point in time.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Light up again"
+            "value": "Zu diesem Zeitpunkt kamen keine Bilder an."
           }
         }
       }
     },
-    "Ohne Router WLAN auf beiden Geräten eingeschaltet lassen.": {
+    "Not connected": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without a router, keep Wi-Fi switched on on both devices."
+            "value": "Nicht verbunden"
           }
         }
       }
     },
-    "Ohne diese Erlaubnis finden sich Kamera und Monitor nicht. In den Einstellungen unter Rewynd „Lokales Netzwerk“ einschalten.": {
+    "Nothing found yet": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without this permission camera and monitor can't find each other. Turn on “Local Network” for Rewynd in Settings."
+            "value": "Noch nichts gefunden"
+          }
+        }
+      }
+    },
+    "One frame back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Bild zurück"
+          }
+        }
+      }
+    },
+    "One frame forward": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Bild vor"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Pair": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppeln"
+          }
+        }
+      }
+    },
+    "Pair a camera": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera koppeln"
+          }
+        }
+      }
+    },
+    "Paired cameras": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelte Kameras"
+          }
+        }
+      }
+    },
+    "Paired cameras: tap this monitor on the iPhone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelte Kameras: auf dem iPhone diesen Monitor antippen."
           }
         }
       }
     },
     "Pause": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
@@ -1191,99 +1091,129 @@
         }
       }
     },
-    "Pausiert": {
+    "Paused": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paused"
+            "value": "Pausiert"
           }
         }
       }
     },
-    "Pausiert, verbindet sich wieder mit %@": {
+    "Paused, will reconnect to %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paused, will reconnect to %@"
+            "value": "Pausiert, verbindet sich wieder mit %@"
           }
         }
       }
     },
-    "Position im Replay": {
+    "Picture running": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position in the replay"
+            "value": "Bild läuft"
           }
         }
       }
     },
-    "Puffer": {
+    "Pictures from %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buffer"
+            "value": "Bilder von %@"
           }
         }
       }
     },
-    "Puffer füllt sich, Bild in %lld s": {
+    "Place the cameras and check live that everything is in the picture.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buffer filling, picture in %lld s"
+            "value": "Stell die Kameras auf und schau live, ob alles im Bild ist."
           }
         }
       }
     },
-    "QR-Code des Monitors ins Bild halten": {
+    "Play": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Point the camera at the monitor's QR code"
+            "value": "Abspielen"
           }
         }
       }
     },
-    "QR-Code zum Koppeln": {
+    "Point the camera at the monitor's QR code": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "QR code for pairing"
+            "value": "QR-Code des Monitors ins Bild halten"
           }
         }
       }
     },
-    "Quellcode auf GitHub": {
+    "Position in the replay": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source Code on GitHub"
+            "value": "Position im Replay"
           }
         }
       }
     },
-    "Quellcode und Lizenz": {
+    "Practise": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Source Code and Licence"
+            "value": "Üben"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        }
+      }
+    },
+    "QR code for pairing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-Code zum Koppeln"
+          }
+        }
+      }
+    },
+    "Queue %lld KB": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warteschlange %lld KB"
           }
         }
       }
     },
     "REPLAY": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "REPLAY"
@@ -1293,7 +1223,7 @@
     },
     "REPLAY %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "REPLAY %@"
@@ -1301,9 +1231,39 @@
         }
       }
     },
+    "Random colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällige Farbe"
+          }
+        }
+      }
+    },
+    "Received": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfangen"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "Replay": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Replay"
@@ -1313,17 +1273,37 @@
     },
     "Replay %@ / %@ · %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replay %1$@ / %2$@ · %3$@"
+            "value": "Replay %@ / %@ · %@"
+          }
+        }
+      }
+    },
+    "Replay end": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende des Replays"
+          }
+        }
+      }
+    },
+    "Replay start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start des Replays"
           }
         }
       }
     },
     "Rewynd": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Rewynd"
@@ -1331,159 +1311,209 @@
         }
       }
     },
-    "Rewynd arbeitet nur auf deinen Geräten: kein Konto, keine Cloud, keine Auswertung. Das Bild geht direkt vom iPhone zum iPad und nur dann in Fotos, wenn du es sicherst.": {
+    "Rewynd uses only Apple's frameworks, no third-party libraries.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rewynd works only on your devices: no account, no cloud, no analytics. The picture goes straight from the iPhone to the iPad, and into Photos only when you save it."
+            "value": "Rewynd nutzt nur Frameworks von Apple, keine Bibliotheken von Dritten."
           }
         }
       }
     },
-    "Rewynd nutzt nur Frameworks von Apple, keine Bibliotheken von Dritten.": {
+    "Rewynd works only on your devices: no account, no cloud, no analytics. The picture goes straight from the iPhone to the iPad, and into Photos only when you save it.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rewynd uses only Apple's frameworks, no third-party libraries."
+            "value": "Rewynd arbeitet nur auf deinen Geräten: kein Konto, keine Cloud, keine Auswertung. Das Bild geht direkt vom iPhone zum iPad und nur dann in Fotos, wenn du es sicherst."
           }
         }
       }
     },
-    "Schritt %lld, %@: %@. %@": {
+    "Save": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Step %1$lld, %2$@: %3$@. %4$@"
+            "value": "Sichern"
           }
         }
       }
     },
-    "Sendet an %@": {
+    "Save All %lld, about %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Streaming to %@"
+            "value": "Alle %lld sichern, ca. %@"
           }
         }
       }
     },
-    "Sendet ein bewegtes Testbild mit Uhrzeit.": {
+    "Save “%@”, about %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends a moving test picture with the time."
+            "value": "„%@“ sichern, ca. %@"
           }
         }
       }
     },
-    "Sichere %lld von %lld …": {
+    "Saved %lld videos to Photos, one failed.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saving %1$lld of %2$lld …"
+            "value": "%lld Videos in Fotos gesichert, eins ging nicht."
           }
         }
       }
     },
-    "Sichere …": {
+    "Saved %lld videos to Photos.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saving …"
+            "value": "%lld Videos in Fotos gesichert."
           }
         }
       }
     },
-    "Sichern": {
+    "Saves the selected part to Photos": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save"
+            "value": "Sichert den ausgewählten Teil in Fotos"
           }
         }
       }
     },
-    "Sichert den ausgewählten Teil in Fotos": {
+    "Saving %lld of %lld …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saves the selected part to Photos"
+            "value": "Sichere %lld von %lld …"
           }
         }
       }
     },
-    "Sie muss danach den QR-Code neu scannen.": {
+    "Saving …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "It will need to scan the QR code again."
+            "value": "Sichere …"
           }
         }
       }
     },
-    "So funktioniert Rewynd": {
+    "Sends a moving test picture with the time.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "How Rewynd Works"
+            "value": "Sendet ein bewegtes Testbild mit Uhrzeit."
           }
         }
       }
     },
-    "So funktioniert's": {
+    "Set Up": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "How It Works"
+            "value": "Ausrichten"
           }
         }
       }
     },
-    "Speicher": {
+    "Settings": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memory"
+            "value": "Einstellungen"
           }
         }
       }
     },
-    "Start des Replays": {
+    "Show Welcome on Next Launch": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replay start"
+            "value": "Willkommen beim nächsten Start zeigen"
           }
         }
       }
     },
-    "Startet am Ende wieder von vorn": {
+    "Show diagnostics": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starts over at the end"
+            "value": "Diagnose einblenden"
+          }
+        }
+      }
+    },
+    "Shows the last seconds up to now again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die letzten Sekunden bis jetzt noch einmal"
+          }
+        }
+      }
+    },
+    "Source Code and Licence": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode und Lizenz"
+          }
+        }
+      }
+    },
+    "Source Code on GitHub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode auf GitHub"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        }
+      }
+    },
+    "Starts over at the end": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startet am Ende wieder von vorn"
           }
         }
       }
     },
     "Status": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Status"
@@ -1491,59 +1521,59 @@
         }
       }
     },
-    "Stell die Kameras auf und schau live, ob alles im Bild ist.": {
+    "Step %lld, %@: %@. %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place the cameras and check live that everything is in the picture."
+            "value": "Schritt %lld, %@: %@. %@"
           }
         }
       }
     },
-    "Suche %@ …": {
+    "Streaming to %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking for %@ …"
+            "value": "Sendet an %@"
           }
         }
       }
     },
-    "Suche nach Monitoren …": {
+    "Switch to Back Camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking for monitors …"
+            "value": "Zur Rückkamera wechseln"
           }
         }
       }
     },
-    "Temperatur": {
+    "Switch to Front Camera": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temperature"
+            "value": "Zur Frontkamera wechseln"
           }
         }
       }
     },
-    "Tempo": {
+    "Temperature": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speed"
+            "value": "Temperatur"
           }
         }
       }
     },
     "Test %lld": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Test %lld"
@@ -1551,129 +1581,239 @@
         }
       }
     },
-    "Testkameras": {
+    "Test cameras": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Test cameras"
+            "value": "Testkameras"
           }
         }
       }
     },
-    "Testquelle aktiv": {
+    "Test source active": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Test source active"
+            "value": "Testquelle aktiv"
           }
         }
       }
     },
-    "Trennen": {
+    "That's not a Rewynd code.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disconnect"
+            "value": "Das ist kein Rewynd-Code."
           }
         }
       }
     },
-    "Verbinde mit %@ …": {
+    "The camera couldn't be set up.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecting to %@ …"
+            "value": "Die Kamera konnte nicht eingerichtet werden."
           }
         }
       }
     },
-    "Verbinden": {
+    "The camera reports an error.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect"
+            "value": "Die Kamera meldet einen Fehler."
           }
         }
       }
     },
-    "Verbindung verloren": {
+    "The camera was turned meanwhile, so one video is shorter.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connection lost"
+            "value": "Die Kamera wurde dabei gedreht, deshalb ist ein Video kürzer."
           }
         }
       }
     },
-    "Verbindung zu %@ verloren, verbinde neu …": {
+    "The chosen monitor now lights up in its colour (only at the edge while it shows a picture). Is it the right one?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lost connection to %@, reconnecting …"
+            "value": "Der gewählte Monitor leuchtet jetzt in seiner Farbe auf, bei laufendem Bild nur am Rand. Ist es der richtige?"
           }
         }
       }
     },
-    "Verbindung zu %@ verloren. Warte auf die Kamera …": {
+    "The code is invalid or has expired. Please scan the current QR code.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lost connection to %@. Waiting for the camera …"
+            "value": "Der Code ist ungültig oder abgelaufen. Bitte den aktuellen QR-Code scannen."
           }
         }
       }
     },
-    "Verbunden": {
+    "The monitor isn't responding. Is it switched on and set to “Monitor”?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected"
+            "value": "Der Monitor antwortet nicht. Ist er eingeschaltet und auf „Monitor“?"
           }
         }
       }
     },
-    "Vergessen": {
+    "The monitor will light up in a moment …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget"
+            "value": "Der Monitor wird gleich aufleuchten …"
           }
         }
       }
     },
-    "Vergessen …": {
+    "The name appears on the cameras. With several monitors it helps to pick the right one. You can change it later in Settings.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forget …"
+            "value": "Der Name erscheint auf den Kameras. Bei mehreren Monitoren hilft er, den richtigen zu wählen. Du kannst ihn später in den Einstellungen ändern."
           }
         }
       }
     },
-    "Vergrößert diese Kamera": {
+    "The picture comes delayed. Keep practising until you think you've got it, and watch yourself in between.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enlarges this camera"
+            "value": "Das Bild kommt verzögert. Mach deine Übung so lange, bis du meinst, sie sitzt, und schau dir zwischendurch zu."
+          }
+        }
+      }
+    },
+    "The replay shows twice that time up to now. The last delay is selected: from the picture that was just on screen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war."
+          }
+        }
+      }
+    },
+    "The video could not be saved.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Video konnte nicht gesichert werden."
+          }
+        }
+      }
+    },
+    "This camera isn't paired with %@ yet. Scan the QR code on the monitor.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kamera ist mit %@ noch nicht gekoppelt. QR-Code auf dem Monitor scannen."
+          }
+        }
+      }
+    },
+    "This device has no back camera.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät hat keine Rückkamera."
+          }
+        }
+      }
+    },
+    "This device has no front camera.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät hat keine Frontkamera."
+          }
+        }
+      }
+    },
+    "This iPad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPad"
+          }
+        }
+      }
+    },
+    "This iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone"
+          }
+        }
+      }
+    },
+    "This monitor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Monitor"
+          }
+        }
+      }
+    },
+    "Time, for all cameras": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit, gilt für alle Kameras"
+          }
+        }
+      }
+    },
+    "Turn Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten"
+          }
+        }
+      }
+    },
+    "Use this device's camera too": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Kamera mitnutzen"
           }
         }
       }
     },
     "Version": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Version"
@@ -1681,289 +1821,169 @@
         }
       }
     },
-    "Verzögerung": {
+    "Video saved to Photos.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delay"
+            "value": "Video in Fotos gesichert."
           }
         }
       }
     },
-    "Video in Fotos gesichert.": {
+    "Waiting for the first picture …": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video saved to Photos."
+            "value": "Warte auf das erste Bild …"
           }
         }
       }
     },
-    "Vorne": {
+    "Watch": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Front"
+            "value": "Anschauen"
           }
         }
       }
     },
-    "Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt.": {
+    "Watch yourself here": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Front films you while you watch. Back when someone else holds the device and films you."
+            "value": "Hier siehst du dich"
           }
         }
       }
     },
-    "Warte auf das erste Bild …": {
+    "What's this monitor called?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for the first picture …"
+            "value": "Wie heißt dieser Monitor?"
           }
         }
       }
     },
-    "Warteschlange %lld KB": {
+    "Which cameras should be saved?": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Queue %lld KB"
+            "value": "Welche Kameras sichern?"
           }
         }
       }
     },
-    "Weiter": {
+    "Without a router, keep Wi-Fi switched on on both devices.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue"
+            "value": "Ohne Router WLAN auf beiden Geräten eingeschaltet lassen."
           }
         }
       }
     },
-    "Welche Kameras sichern?": {
+    "Without this permission camera and monitor can't find each other. Turn on “Local Network” for Rewynd in Settings.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Which cameras should be saved?"
+            "value": "Ohne diese Erlaubnis finden sich Kamera und Monitor nicht. In den Einstellungen unter Rewynd „Lokales Netzwerk“ einschalten."
           }
         }
       }
     },
-    "Wie beim ersten Start, ohne die App neu zu installieren.": {
+    "You'll find the code on the monitor under “Add camera” → “Code as text”.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "As on first launch, without reinstalling the app."
+            "value": "Den Code findest du auf dem Monitor unter „Kamera hinzufügen“ → „Code als Text“."
           }
         }
       }
     },
-    "Wie heißt dieser Monitor?": {
+    "critical": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "What's this monitor called?"
+            "value": "kritisch"
           }
         }
       }
     },
-    "Willkommen beim nächsten Start zeigen": {
+    "e.g. Gym left": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show Welcome on Next Launch"
+            "value": "z. B. Halle links"
           }
         }
       }
     },
-    "Zeigt die letzten Sekunden bis jetzt noch einmal": {
+    "filling, %@ to go": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows the last seconds up to now again"
+            "value": "füllt, noch %@"
           }
         }
       }
     },
-    "Zeit, gilt für alle Kameras": {
+    "gap, lag %@": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time, for all cameras"
+            "value": "Lücke, Abstand %@"
           }
         }
       }
     },
-    "Zu diesem Zeitpunkt kamen keine Bilder an.": {
+    "hot": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "No pictures arrived at this point in time."
+            "value": "heiß"
           }
         }
       }
     },
-    "Zufällige Farbe": {
+    "iPhone films, iPad shows. Everything stays on your devices.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Random colour"
+            "value": "iPhone filmt, iPad zeigt. Alles bleibt auf deinen Geräten."
           }
         }
       }
     },
-    "Zur Frontkamera wechseln": {
+    "no signal": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch to Front Camera"
-          }
-        }
-      }
-    },
-    "Zur Rückkamera wechseln": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch to Back Camera"
-          }
-        }
-      }
-    },
-    "Zur Übersicht aller Kameras": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to all cameras"
-          }
-        }
-      }
-    },
-    "Zurück zu Live": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to live"
-          }
-        }
-      }
-    },
-    "Zurück zum Delay": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to delay"
-          }
-        }
-      }
-    },
-    "Zurück zur Rollenwahl": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to role selection"
-          }
-        }
-      }
-    },
-    "füllt, noch %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "filling, %@ to go"
-          }
-        }
-      }
-    },
-    "gekoppelt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "paired"
-          }
-        }
-      }
-    },
-    "heiß": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hot"
-          }
-        }
-      }
-    },
-    "iPhone filmt, iPad zeigt. Alles bleibt auf deinen Geräten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iPhone films, iPad shows. Everything stays on your devices."
-          }
-        }
-      }
-    },
-    "kein Signal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no signal"
-          }
-        }
-      }
-    },
-    "kritisch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "critical"
-          }
-        }
-      }
-    },
-    "nicht gekoppelt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not paired"
+            "value": "kein Signal"
           }
         }
       }
     },
     "normal": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "normal"
@@ -1971,9 +1991,39 @@
         }
       }
     },
+    "not paired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht gekoppelt"
+          }
+        }
+      }
+    },
+    "paired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gekoppelt"
+          }
+        }
+      }
+    },
+    "playing, lag %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spielt, Abstand %@"
+          }
+        }
+      }
+    },
     "rewynd:1:…": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "rewynd:1:…"
@@ -1981,19 +2031,9 @@
         }
       }
     },
-    "spielt, Abstand %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "playing, lag %@"
-          }
-        }
-      }
-    },
     "warm": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "warm"
@@ -2001,19 +2041,9 @@
         }
       }
     },
-    "z. B. Halle links": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. Gym left"
-          }
-        }
-      }
-    },
     "¼×": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "¼×"
@@ -2023,7 +2053,7 @@
     },
     "½×": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "½×"
@@ -2031,82 +2061,42 @@
         }
       }
     },
-    "Üben": {
+    "“%@” is paused, e.g. because the app is in the background or the iPhone is locked. It will reconnect by itself.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Practise"
+            "value": "„%@“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder."
           }
         }
       }
     },
-    "Über Rewynd": {
+    "“%@” wants to connect": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "About Rewynd"
+            "value": "„%@“ möchte sich verbinden"
           }
         }
       }
     },
-    "„%@“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder.": {
+    "“%@” wants to connect to this monitor.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” is paused, e.g. because the app is in the background or the iPhone is locked. It will reconnect by itself."
+            "value": "„%@“ möchte sich mit diesem Monitor verbinden."
           }
         }
       }
     },
-    "„%@“ möchte sich mit diesem Monitor verbinden.": {
+    "“%@” was turned away: %lld cameras are already connected.": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” wants to connect to this monitor."
-          }
-        }
-      }
-    },
-    "„%@“ möchte sich verbinden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” wants to connect"
-          }
-        }
-      }
-    },
-    "„%@“ sichern, ca. %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save “%1$@”, about %2$@"
-          }
-        }
-      }
-    },
-    "„%@“ vergessen?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forget “%@”?"
-          }
-        }
-      }
-    },
-    "„%@“ wurde abgewiesen: Es sind schon %lld Kameras verbunden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” was turned away: %2$lld cameras are already connected."
+            "value": "„%@“ wurde abgewiesen: Es sind schon %lld Kameras verbunden."
           }
         }
       }

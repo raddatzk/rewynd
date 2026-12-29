@@ -21,10 +21,10 @@ struct WelcomeScreen: View {
     private var content: some View {
             VStack(spacing: 32) {
                 VStack(spacing: 8) {
-                    Text("So funktioniert Rewynd")
+                    Text("How Rewynd Works")
                         .font(.largeTitle.bold())
                         .multilineTextAlignment(.center)
-                    Text("Einmal machen, beliebig oft ansehen.")
+                    Text("Do it once, watch it as often as you like.")
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
@@ -37,13 +37,13 @@ struct WelcomeScreen: View {
                 }
                 .frame(maxWidth: 1000)
 
-                Label("iPhone filmt, iPad zeigt. Alles bleibt auf deinen Geräten.", systemImage: "lock.fill")
+                Label("iPhone films, iPad shows. Everything stays on your devices.", systemImage: "lock.fill")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
 
                 Button(action: done) {
-                    Text("Los geht's")
+                    Text("Let's Go")
                         .font(.headline)
                         .foregroundStyle(Theme.onAccent)
                         .frame(maxWidth: 320, minHeight: 50)
@@ -55,12 +55,12 @@ struct WelcomeScreen: View {
     }
 
     @ViewBuilder private var phases: some View {
-        PhaseCard(number: 1, mode: .live, name: String(localized: "Live"), title: String(localized: "Ausrichten"),
-                  text: String(localized: "Stell die Kameras auf und schau live, ob alles im Bild ist."))
-        PhaseCard(number: 2, mode: .delayed, name: String(localized: "Delay"), title: String(localized: "Üben"),
-                  text: String(localized: "Das Bild kommt verzögert. Mach deine Übung so lange, bis du meinst, sie sitzt, und schau dir zwischendurch zu."))
-        PhaseCard(number: 3, mode: .loop, name: String(localized: "Replay"), title: String(localized: "Anschauen"),
-                  text: String(localized: "Halte die letzten Sekunden fest, schau sie langsam und Bild für Bild an und sichere sie in Fotos."))
+        PhaseCard(number: 1, mode: .live, name: String(localized: "Live"), title: String(localized: "Set Up"),
+                  text: String(localized: "Place the cameras and check live that everything is in the picture."))
+        PhaseCard(number: 2, mode: .delayed, name: String(localized: "Delay"), title: String(localized: "Practise"),
+                  text: String(localized: "The picture comes delayed. Keep practising until you think you've got it, and watch yourself in between."))
+        PhaseCard(number: 3, mode: .loop, name: String(localized: "Replay"), title: String(localized: "Watch"),
+                  text: String(localized: "Freeze the last seconds, watch them slowly and frame by frame, and save them to Photos."))
     }
 }
 
@@ -95,6 +95,6 @@ private struct PhaseCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Schritt \(number), \(name): \(title). \(text)"))
+        .accessibilityLabel(String(localized: "Step \(number), \(name): \(title). \(text)"))
     }
 }

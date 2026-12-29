@@ -56,7 +56,7 @@ marked as pre-releases.
 **Release notes** are the tagged commit's message (trailers like `Co-Authored-By` left out). They
 become the GitHub release's text and, once App Store Connect has processed the build, its
 "What to Test" in TestFlight (`ci/testflight_notes.py`, via the App Store Connect API). That text
-is set for the app's primary language, `de-DE` unless the repository variable `ASC_LOCALE` says
+is set for the app's primary language, `en-US` unless the repository variable `ASC_LOCALE` says
 otherwise. So write the commit you tag as the notes you want testers to read.
 
 **Signing** happens in Apple's cloud with an App Store Connect API key; no certificates or profiles
@@ -118,4 +118,10 @@ project.yml          XcodeGen spec
 
 ## Languages
 
-German is the development language, English the second one. UI text lives in `App/Resources/Localizable.xcstrings`, permission prompts in `App/Resources/InfoPlist.xcstrings`. Write new UI text in German, as `Text("…")` or `String(localized: "…")` (a plain `String` passed to `Text` is shown as is). Xcode adds new keys to the catalog when building in the IDE; `xcodebuild` does not, so after a command-line build add the English translation for any new key by hand or in Xcode.
+English is the development language and the fallback for every language Rewynd has no
+translation for; German is the translation. UI text lives in `App/Resources/Localizable.xcstrings`,
+permission prompts in `App/Resources/InfoPlist.xcstrings`. Write new UI text in English, as
+`Text("…")` or `String(localized: "…")` (a plain `String` passed to `Text` is shown as is): the
+English text is the key. Xcode adds new keys to the catalog when building in the IDE; `xcodebuild`
+does not, so after a command-line build add the German translation for any new key by hand or in
+Xcode. CI fails if a text has no German translation (`tools/check-strings.py`).

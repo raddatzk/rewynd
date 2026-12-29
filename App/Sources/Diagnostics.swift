@@ -24,8 +24,8 @@ enum Diagnostics {
         switch ProcessInfo.processInfo.thermalState {
         case .nominal: String(localized: "normal")
         case .fair: String(localized: "warm")
-        case .serious: String(localized: "heiß")
-        case .critical: String(localized: "kritisch")
+        case .serious: String(localized: "hot")
+        case .critical: String(localized: "critical")
         @unknown default: "?"
         }
     }

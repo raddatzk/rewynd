@@ -111,20 +111,20 @@ struct CameraTile: View {
         .contentShape(Rectangle())
         .onTapGesture { if canEnlarge { enlarge() } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Kamera \(feed.name)"))
-        .accessibilityValue(FeedNote(feed: feed)?.text ?? String(localized: "Bild läuft"))
-        .accessibilityHint(canEnlarge ? String(localized: "Vergrößert diese Kamera") : "")
+        .accessibilityLabel(String(localized: "Camera \(feed.name)"))
+        .accessibilityValue(FeedNote(feed: feed)?.text ?? String(localized: "Picture running"))
+        .accessibilityHint(canEnlarge ? String(localized: "Enlarges this camera") : "")
         .accessibilityAddTraits(canEnlarge ? .isButton : [])
         .accessibilityAction { if canEnlarge { enlarge() } }
         .accessibilityActions { actions }
         .contextMenu { actions }
-        .confirmationDialog(String(localized: "„\(feed.name)“ vergessen?"), isPresented: $confirmsForget,
+        .confirmationDialog(String(localized: "Forget “\(feed.name)”?"), isPresented: $confirmsForget,
                             titleVisibility: .visible) {
-            Button("Vergessen", role: .destructive) {
+            Button("Forget", role: .destructive) {
                 withAnimation(.snappy) { model.forget(feed.id) }
             }
         } message: {
-            Text("Sie muss danach den QR-Code neu scannen.")
+            Text("It will need to scan the QR code again.")
         }
     }
 
@@ -132,11 +132,11 @@ struct CameraTile: View {
     private var noteAction: TileNote.Action? {
         switch feed.kind {
         case .remote:
-            TileNote.Action(title: String(localized: "Trennen")) {
+            TileNote.Action(title: String(localized: "Disconnect")) {
                 withAnimation(.snappy) { model.disconnect(feed.id) }
             }
         case .local:
-            TileNote.Action(title: String(localized: "Ausschalten")) { model.setOwnCamera(false) }
+            TileNote.Action(title: String(localized: "Turn Off")) { model.setOwnCamera(false) }
         case .test:
             nil
         }
@@ -146,21 +146,21 @@ struct CameraTile: View {
     @ViewBuilder private var actions: some View {
         switch feed.kind {
         case .local:
-            Button(model.ownCameraSide == .front ? "Zur Rückkamera wechseln" : "Zur Frontkamera wechseln",
+            Button(model.ownCameraSide == .front ? "Switch to Back Camera" : "Switch to Front Camera",
                    systemImage: "arrow.triangle.2.circlepath.camera") {
                 model.ownCameraSide = model.ownCameraSide == .front ? .back : .front
             }
-            Button("Ausschalten", systemImage: "video.slash") { model.setOwnCamera(false) }
+            Button("Turn Off", systemImage: "video.slash") { model.setOwnCamera(false) }
         case .test:
-            Button("Entfernen", systemImage: "xmark.circle") {
+            Button("Remove", systemImage: "xmark.circle") {
                 withAnimation(.snappy) { model.remove(feed.id) }
             }
         case .remote:
             // Also when paused or lost: the place is freed, the pairing stays.
-            Button("Trennen", systemImage: "bolt.horizontal.circle") {
+            Button("Disconnect", systemImage: "bolt.horizontal.circle") {
                 withAnimation(.snappy) { model.disconnect(feed.id) }
             }
-            Button("Vergessen …", systemImage: "trash", role: .destructive) { confirmsForget = true }
+            Button("Forget …", systemImage: "trash", role: .destructive) { confirmsForget = true }
         }
     }
 }
@@ -208,31 +208,31 @@ struct FeedNote {
         switch feed.connection {
         case .lost:
             kind = .lost
-            text = String(localized: "Verbindung zu \(feed.name) verloren. Warte auf die Kamera …")
+            text = String(localized: "Lost connection to \(feed.name). Waiting for the camera …")
             return
         case .paused:
             kind = .paused
-            text = String(localized: "„\(feed.name)“ ist pausiert, z. B. weil die App im Hintergrund oder das iPhone gesperrt ist. Es verbindet sich von selbst wieder.")
+            text = String(localized: "“\(feed.name)” is paused, e.g. because the app is in the background or the iPhone is locked. It will reconnect by itself.")
             return
         case .connected:
             break
         }
         if feed.interrupted {
             kind = .paused
-            text = feed.pauseNote.map { String(localized: "Kamera pausiert: \($0)") }
-                ?? String(localized: "Kamera pausiert, z. B. weil die App im Hintergrund ist.")
+            text = feed.pauseNote.map { String(localized: "Camera paused: \($0)") }
+                ?? String(localized: "Camera paused, e.g. because the app is in the background.")
             return
         }
         switch feed.report.status {
         case .filling(let remaining):
             kind = .waiting
-            text = String(localized: "Puffer füllt sich, Bild in \(Int(remaining.seconds.rounded(.up))) s")
+            text = String(localized: "Buffer filling, picture in \(Int(remaining.seconds.rounded(.up))) s")
         case .stalled:
             kind = .waiting
-            text = String(localized: "Zu diesem Zeitpunkt kamen keine Bilder an.")
+            text = String(localized: "No pictures arrived at this point in time.")
         case .noSignal:
             kind = .waiting
-            text = String(localized: "Warte auf das erste Bild …")
+            text = String(localized: "Waiting for the first picture …")
         case .playing, .looping:
             return nil
         }

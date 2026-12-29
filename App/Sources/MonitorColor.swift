@@ -72,13 +72,13 @@ struct MonitorNameSetup: View {
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
-                Text("Wie heißt dieser Monitor?")
+                Text("What's this monitor called?")
                     .font(.title.bold())
-                Text("Der Name erscheint auf den Kameras. Bei mehreren Monitoren hilft er, den richtigen zu wählen. Du kannst ihn später in den Einstellungen ändern.")
+                Text("The name appears on the cameras. With several monitors it helps to pick the right one. You can change it later in Settings.")
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            TextField("z. B. Halle links", text: $name)
+            TextField("e.g. Gym left", text: $name)
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .focused($focused)
@@ -87,9 +87,9 @@ struct MonitorNameSetup: View {
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
                 .frame(maxWidth: 420)
             HStack(spacing: 12) {
-                Button("Abbrechen", action: onCancel)
+                Button("Cancel", action: onCancel)
                     .buttonStyle(.bordered)
-                Button("Weiter") { submit(trimmed) }
+                Button("Continue") { submit(trimmed) }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
                     .disabled(trimmed.isEmpty)

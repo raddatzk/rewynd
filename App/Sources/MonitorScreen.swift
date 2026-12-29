@@ -75,7 +75,7 @@ struct MonitorScreen: View {
                                 .frame(width: Theme.barHeight, height: Theme.barHeight)
                                 .background(Theme.chrome, in: Circle())
                         }
-                        .accessibilityLabel("Einstellungen")
+                        .accessibilityLabel("Settings")
                     }
                     if hasCamera {
                         StatusPill(text: modeText, color: model.displayMode.color, symbol: model.displayMode.symbol)
@@ -142,13 +142,13 @@ struct MonitorScreen: View {
                 } label: {
                     Image(systemName: "gearshape").font(.title2)
                 }
-                .accessibilityLabel("Einstellungen")
+                .accessibilityLabel("Settings")
                 Button {
                     showsDiagnostics.toggle()
                 } label: {
                     Image(systemName: showsDiagnostics ? "info.circle.fill" : "info.circle").font(.title2)
                 }
-                .accessibilityLabel(showsDiagnostics ? String(localized: "Diagnose ausblenden") : String(localized: "Diagnose einblenden"))
+                .accessibilityLabel(showsDiagnostics ? String(localized: "Hide diagnostics") : String(localized: "Show diagnostics"))
         }
     }
 
@@ -166,7 +166,7 @@ struct MonitorScreen: View {
     /// each tile says that itself.
     private var bannerText: String? {
         if let rejected = model.rejectedCamera {
-            return String(localized: "„\(rejected)“ wurde abgewiesen: Es sind schon \(MonitorReceiver.maximumCameras) Kameras verbunden.")
+            return String(localized: "“\(rejected)” was turned away: \(MonitorReceiver.maximumCameras) cameras are already connected.")
         }
         guard let feed = model.focusedFeed else { return nil }
         return FeedNote(feed: feed)?.text
@@ -189,7 +189,7 @@ struct ModeSwitcher: View {
         HStack(spacing: 2) {
             segment(.live, title: String(localized: "Live"))
             segment(.delayed, title: String(localized: "Delay \(delaySeconds) s"),
-                    spoken: String(localized: "Delay, \(delaySeconds) Sekunden"))
+                    spoken: String(localized: "Delay, \(delaySeconds) seconds"))
             segment(.loop, title: String(localized: "Replay"))
         }
         .padding(3)
@@ -211,7 +211,7 @@ struct ModeSwitcher: View {
         .buttonStyle(.plain)
         .accessibilityLabel(spoken ?? title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(mode == .loop ? String(localized: "Zeigt die letzten Sekunden bis jetzt noch einmal") : "")
+        .accessibilityHint(mode == .loop ? String(localized: "Shows the last seconds up to now again") : "")
     }
 
 }
@@ -241,9 +241,9 @@ struct PairingCodeView: View {
                     .frame(maxWidth: 260, maxHeight: 260)
                     .padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel("QR-Code zum Koppeln")
+                    .accessibilityLabel("QR code for pairing")
             }
-            Button(showsText ? String(localized: "Code ausblenden") : String(localized: "Code als Text")) { showsText.toggle() }
+            Button(showsText ? String(localized: "Hide code") : String(localized: "Code as text")) { showsText.toggle() }
                 .font(.footnote)
             if showsText, let code = model.pairingCode {
                 Text(code.text)
@@ -266,22 +266,22 @@ private struct WaitingView: View {
                     .accessibilityHidden(true)
                 Text(model.monitorName).font(.largeTitle.bold())
             }
-            Text("Kamera koppeln")
+            Text("Pair a camera")
                 .font(.title2.bold())
-            Text("Auf dem iPhone „Kamera“ wählen und diesen Code ins Bild halten.")
+            Text("Choose “Camera” on the iPhone and point it at this code.")
                 .multilineTextAlignment(.center)
             PairingCodeView(model: model)
             if model.knownCameraCount > 0 {
-                Text("Gekoppelte Kameras: auf dem iPhone diesen Monitor antippen.")
+                Text("Paired cameras: tap this monitor on the iPhone.")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
             if let hint = NetworkHint.Kind.choose(problem: model.listenProblem, hasWiFi: model.wifi.hasWiFi,
                                                   searchingLong: model.listenProblem != nil || !model.wifi.hasWiFi,
-                                                  peer: String(localized: "Kamera")) {
+                                                  peer: String(localized: "Camera")) {
                 NetworkHint(kind: hint)
             } else {
-                Text("Ohne Router WLAN auf beiden Geräten eingeschaltet lassen.")
+                Text("Without a router, keep Wi-Fi switched on on both devices.")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -307,37 +307,37 @@ private struct MonitorSettings: View {
                 // Most used first: the delay, then the cameras; set-once and help further down.
                 Section {
                     Stepper(value: $model.delaySeconds, in: MonitorModel.durationRange, step: MonitorModel.durationStep) {
-                        LabeledContent("Verzögerung", value: "\(model.delaySeconds) s")
+                        LabeledContent("Delay", value: "\(model.delaySeconds) s")
                     }
                 } header: {
-                    Text("Zeit, gilt für alle Kameras")
+                    Text("Time, for all cameras")
                 } footer: {
-                    Text("Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.")
+                    Text("The replay shows twice that time up to now. The last delay is selected: from the picture that was just on screen.")
                 }
                 Section {
                     if model.knownCameras.isEmpty {
-                        Text("Noch keine Kamera gekoppelt.")
+                        Text("No camera paired yet.")
                             .foregroundStyle(Theme.textSecondary)
                     }
                     ForEach(model.knownCameras, id: \.cameraID) { camera in
                         KnownCameraRow(model: model, camera: camera) { forgetting = camera }
                     }
                     if model.knownCameraCount > 1 {
-                        Button("Alle Kameras vergessen", role: .destructive) { confirmsForget = true }
+                        Button("Forget all cameras", role: .destructive) { confirmsForget = true }
                     }
                 } header: {
-                    Text("Gekoppelte Kameras")
+                    Text("Paired cameras")
                 } footer: {
-                    Text("Getrennte Kameras kommen zurück, wenn du sie auf dem iPhone wieder verbindest. Vergessene müssen den QR-Code neu scannen.")
+                    Text("Disconnected cameras come back when you connect them again on the iPhone. Forgotten ones need to scan the QR code again.")
                 }
                 Section {
-                    Toggle("Eigene Kamera mitnutzen", isOn: Binding(get: { model.usesOwnCamera },
+                    Toggle("Use this device's camera too", isOn: Binding(get: { model.usesOwnCamera },
                                                                    set: { model.setOwnCamera($0) }))
                         .disabled(!model.usesOwnCamera && model.freeSlots == 0)
                     if model.usesOwnCamera {
-                        Picker("Kamera", selection: $model.ownCameraSide) {
-                            Text("Vorne").tag(CameraSide.front)
-                            Text("Hinten").tag(CameraSide.back)
+                        Picker("Camera", selection: $model.ownCameraSide) {
+                            Text("Front").tag(CameraSide.front)
+                            Text("Back").tag(CameraSide.back)
                         }
                         .pickerStyle(.segmented)
                     }
@@ -347,53 +347,53 @@ private struct MonitorSettings: View {
                     if let problem = model.ownCameraProblem {
                         Label(problem, systemImage: "exclamationmark.triangle")
                     } else if !model.usesOwnCamera && model.freeSlots == 0 {
-                        Text("Alle \(MonitorReceiver.maximumCameras) Plätze sind belegt.")
+                        Text("All \(MonitorReceiver.maximumCameras) places are taken.")
                     } else {
-                        Text("Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt.")
+                        Text("Front films you while you watch. Back when someone else holds the device and films you.")
                     }
                 }
-                Section("Kamera hinzufügen") {
+                Section("Add camera") {
                     PairingCodeView(model: model)
                         .frame(maxWidth: .infinity)
                 }
                 Section {
                     TextField("Name", text: $name)
                         .textInputAutocapitalization(.words)
-                    ColorPicker("Farbe", selection: $color, supportsOpacity: false)
-                    Button("Zufällige Farbe") { color = Color(hex: IdentityColor.random()) ?? color }
+                    ColorPicker("Colour", selection: $color, supportsOpacity: false)
+                    Button("Random colour") { color = Color(hex: IdentityColor.random()) ?? color }
                 } header: {
-                    Text("Dieser Monitor")
+                    Text("This monitor")
                 } footer: {
-                    Text("Name und Farbe erscheinen auf den Kameras. Bei mehreren Monitoren hilft das, den richtigen zu wählen.")
+                    Text("Name and colour appear on the cameras. With several monitors this helps to pick the right one.")
                 }
-                Section("Hilfe und Info") {
+                Section("Help and Info") {
                     Button {
                         showsWelcome = true
                     } label: {
-                        Label("So funktioniert's", systemImage: "questionmark.circle")
+                        Label("How It Works", systemImage: "questionmark.circle")
                     }
                     NavigationLink {
                         AboutView()
                     } label: {
-                        Label("Über Rewynd", systemImage: "info.circle")
+                        Label("About Rewynd", systemImage: "info.circle")
                     }
                 }
                 Section {
                     NavigationLink {
                         DeveloperSettings(model: model)
                     } label: {
-                        Label("Für Entwickler", systemImage: "hammer")
+                        Label("For Developers", systemImage: "hammer")
                     }
                 }
             }
             .fullScreenCover(isPresented: $showsWelcome) {
                 WelcomeScreen { showsWelcome = false }
             }
-            .navigationTitle("Einstellungen")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
             .onAppear {
@@ -404,15 +404,15 @@ private struct MonitorSettings: View {
             .onDisappear {
                 model.rename(to: name, color: IdentityColor.hex(from: color) ?? model.monitorColor)
             }
-            .confirmationDialog("Alle gekoppelten Kameras vergessen?", isPresented: $confirmsForget, titleVisibility: .visible) {
-                Button("Vergessen", role: .destructive) { model.forgetAllCameras() }
+            .confirmationDialog("Forget all paired cameras?", isPresented: $confirmsForget, titleVisibility: .visible) {
+                Button("Forget", role: .destructive) { model.forgetAllCameras() }
             }
-            .confirmationDialog(forgetting.map { String(localized: "„\(model.name(of: $0))“ vergessen?") } ?? "",
+            .confirmationDialog(forgetting.map { String(localized: "Forget “\(model.name(of: $0))”?") } ?? "",
                                 isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
                                 titleVisibility: .visible, presenting: forgetting) { camera in
-                Button("Vergessen", role: .destructive) { model.forget(camera.cameraID) }
+                Button("Forget", role: .destructive) { model.forget(camera.cameraID) }
             } message: { _ in
-                Text("Sie muss danach den QR-Code neu scannen.")
+                Text("It will need to scan the QR code again.")
             }
         }
     }
@@ -429,17 +429,17 @@ private struct DiagnosticsPanel: View {
                     Text(feed.name).font(.caption.bold())
                 }
                 row("Status", statusText(feed))
-                row("Puffer", String(localized: "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) Frames"))
-                row("Empfangen", String(localized: "\(feed.receivedFramesPerSecond) fps · \(stats.storedFrames) gespeichert · \(stats.droppedFrames) verworfen · \(stats.evictedFrames) entfernt"))
-                row("Anzeige", String(localized: "\(feed.displayedFramesPerSecond) fps · \(feed.report.displayedFrames) Frames · \(feed.report.rendererFailures) Neustarts"))
+                row("Buffer", String(localized: "\(stats.span.secondsText) · \(Diagnostics.megabytes(stats.byteCount)) · \(stats.frameCount) frames"))
+                row("Received", String(localized: "\(feed.receivedFramesPerSecond) fps · \(stats.storedFrames) stored · \(stats.droppedFrames) dropped · \(stats.evictedFrames) evicted"))
+                row("Display", String(localized: "\(feed.displayedFramesPerSecond) fps · \(feed.report.displayedFrames) frames · \(feed.report.rendererFailures) restarts"))
             }
             if model.feeds.count > 1 {
-                row("Kameras", model.feeds.map { feed in
+                row("Cameras", model.feeds.map { feed in
                     "\(feed.name): \(feed.receivedFramesPerSecond)/\(feed.displayedFramesPerSecond) fps"
                 }.joined(separator: " · "))
             }
-            row("Speicher", String(localized: "\(Diagnostics.megabytes(model.memoryFootprint)) belegt · \(Diagnostics.megabytes(model.availableMemory)) frei · \(model.memoryWarnings) Warnungen"))
-            row("Temperatur", Diagnostics.thermalState())
+            row("Memory", String(localized: "\(Diagnostics.megabytes(model.memoryFootprint)) used · \(Diagnostics.megabytes(model.availableMemory)) free · \(model.memoryWarnings) warnings"))
+            row("Temperature", Diagnostics.thermalState())
         }
         .font(.caption.monospacedDigit())
         .padding(12)
@@ -449,10 +449,10 @@ private struct DiagnosticsPanel: View {
 
     private func statusText(_ feed: CameraFeed) -> String {
         switch feed.report.status {
-        case .noSignal: String(localized: "kein Signal")
-        case .filling(let remaining): String(localized: "füllt, noch \(remaining.secondsText)")
-        case .playing(let lag): String(localized: "spielt, Abstand \(lag.secondsText)")
-        case .stalled(let lag): String(localized: "Lücke, Abstand \(lag.secondsText)")
+        case .noSignal: String(localized: "no signal")
+        case .filling(let remaining): String(localized: "filling, \(remaining.secondsText) to go")
+        case .playing(let lag): String(localized: "playing, lag \(lag.secondsText)")
+        case .stalled(let lag): String(localized: "gap, lag \(lag.secondsText)")
         case .looping(let loop): String(localized: "Replay \(loop.position.secondsText) / \(loop.duration.secondsText) · \(Diagnostics.megabytes(loop.byteCount))")
         }
     }
@@ -477,7 +477,7 @@ private struct IdentifyOverlay: View {
             VStack(spacing: 16) {
                 Image(systemName: "video.badge.checkmark").font(.system(size: 72))
                 Text(name).font(.system(size: 56, weight: .bold))
-                Text("„\(camera)“ möchte sich mit diesem Monitor verbinden.")
+                Text("“\(camera)” wants to connect to this monitor.")
                     .font(.title2)
                     .multilineTextAlignment(.center)
             }
@@ -510,7 +510,7 @@ private struct IdentifyEdge: View {
                 HStack(spacing: 10) {
                     Circle().fill(tint).frame(width: 12, height: 12)
                         .shadow(color: tint, radius: breathing ? 8 : 3)
-                    Text("„\(camera)“ möchte sich verbinden")
+                    Text("“\(camera)” wants to connect")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(.white)
@@ -600,27 +600,27 @@ private struct KnownCameraRow: View {
             Spacer()
             Menu {
                 if onMonitor {
-                    Button("Trennen", systemImage: "bolt.horizontal.circle") { model.disconnect(camera.cameraID) }
+                    Button("Disconnect", systemImage: "bolt.horizontal.circle") { model.disconnect(camera.cameraID) }
                 }
-                Button("Vergessen …", systemImage: "trash", role: .destructive, action: forget)
+                Button("Forget …", systemImage: "trash", role: .destructive, action: forget)
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.title3)
                     .frame(minWidth: 44, minHeight: 44)
             }
-            .accessibilityLabel(String(localized: "Aktionen für \(model.name(of: camera))"))
+            .accessibilityLabel(String(localized: "Actions for \(model.name(of: camera))"))
         }
         .accessibilityElement(children: .combine)
         .accessibilityActions {
             if onMonitor {
-                Button("Trennen") { model.disconnect(camera.cameraID) }
+                Button("Disconnect") { model.disconnect(camera.cameraID) }
             }
-            Button("Vergessen", action: forget)
+            Button("Forget", action: forget)
         }
         .swipeActions {
-            Button("Vergessen", role: .destructive, action: forget)
+            Button("Forget", role: .destructive, action: forget)
             if onMonitor {
-                Button("Trennen") { model.disconnect(camera.cameraID) }
+                Button("Disconnect") { model.disconnect(camera.cameraID) }
                     .tint(.gray)
             }
         }
@@ -628,10 +628,10 @@ private struct KnownCameraRow: View {
 
     private static func status(of feed: CameraFeed?) -> String {
         switch feed?.connection {
-        case .connected: String(localized: "Verbunden")
-        case .paused: String(localized: "Pausiert")
-        case .lost: String(localized: "Verbindung verloren")
-        case nil: String(localized: "Nicht verbunden")
+        case .connected: String(localized: "Connected")
+        case .paused: String(localized: "Paused")
+        case .lost: String(localized: "Connection lost")
+        case nil: String(localized: "Not connected")
         }
     }
 }
@@ -655,11 +655,11 @@ private struct SaveButton: View {
                 if let progress = model.saveProgress {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
-                        Text(progress.total > 1 ? String(localized: "Sichere \(progress.done + 1) von \(progress.total) …")
-                                                : String(localized: "Sichere …"))
+                        Text(progress.total > 1 ? String(localized: "Saving \(progress.done + 1) of \(progress.total) …")
+                                                : String(localized: "Saving …"))
                     }
                 } else {
-                    Label("Sichern", systemImage: "square.and.arrow.down")
+                    Label("Save", systemImage: "square.and.arrow.down")
                 }
             }
             .font(.subheadline.weight(.semibold))
@@ -670,14 +670,14 @@ private struct SaveButton: View {
         }
         .buttonStyle(.plain)
         .disabled(model.saveProgress != nil)
-        .accessibilityHint("Sichert den ausgewählten Teil in Fotos")
-        .confirmationDialog("Welche Kameras sichern?", isPresented: $asks, titleVisibility: .visible) {
+        .accessibilityHint("Saves the selected part to Photos")
+        .confirmationDialog("Which cameras should be saved?", isPresented: $asks, titleVisibility: .visible) {
             ForEach(model.feeds) { feed in
-                Button(String(localized: "„\(feed.name)“ sichern, ca. \(size(of: [feed]))")) { model.save([feed]) }
+                Button(String(localized: "Save “\(feed.name)”, about \(size(of: [feed]))")) { model.save([feed]) }
             }
-            Button(String(localized: "Alle \(model.feeds.count) sichern, ca. \(size(of: model.feeds))")) { model.save(model.feeds) }
+            Button(String(localized: "Save All \(model.feeds.count), about \(size(of: model.feeds))")) { model.save(model.feeds) }
         } message: {
-            Text("Jede Kamera wird ein eigenes Video, alle beginnen im selben Moment.")
+            Text("Each camera becomes its own video, all starting at the same moment.")
         }
     }
 

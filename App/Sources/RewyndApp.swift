@@ -42,7 +42,7 @@ struct RolePicker: View {
             VStack(spacing: 8) {
                 Text("Rewynd")
                     .font(.largeTitle.bold())
-                Text("Einmal machen, beliebig oft ansehen.")
+                Text("Do it once, watch it as often as you like.")
                     .foregroundStyle(.secondary)
             }
             ViewThatFits {
@@ -53,7 +53,7 @@ struct RolePicker: View {
             Button {
                 showsWelcome = true
             } label: {
-                Label("So funktioniert's", systemImage: "questionmark.circle")
+                Label("How It Works", systemImage: "questionmark.circle")
                     .font(.subheadline.weight(.semibold))
             }
         }
@@ -66,8 +66,8 @@ struct RolePicker: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        RoleButton(title: "Kamera", subtitle: "Filmt dich", systemImage: "video.fill") { role = .camera }
-        RoleButton(title: "Monitor", subtitle: "Hier siehst du dich", systemImage: "play.rectangle.fill") { role = .monitor }
+        RoleButton(title: "Camera", subtitle: "Films you", systemImage: "video.fill") { role = .camera }
+        RoleButton(title: "Monitor", subtitle: "Watch yourself here", systemImage: "play.rectangle.fill") { role = .monitor }
     }
 }
 

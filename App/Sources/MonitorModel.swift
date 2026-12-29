@@ -332,7 +332,7 @@ final class MonitorModel {
         ownCameraProblem = nil
         if on {
             guard localCamera != nil || freeSlots > 0 else {
-                ownCameraProblem = String(localized: "Alle \(MonitorReceiver.maximumCameras) Plätze sind belegt.")
+                ownCameraProblem = String(localized: "All \(MonitorReceiver.maximumCameras) places are taken.")
                 return
             }
             usesOwnCamera = true
@@ -383,19 +383,19 @@ final class MonitorModel {
             feed.pauseNote = CameraModel.text(for: reason)
         case .failed:
             feed.interrupted = true
-            feed.pauseNote = String(localized: "Die Kamera meldet einen Fehler.")
+            feed.pauseNote = String(localized: "The camera reports an error.")
         }
     }
 
     private static func text(for error: Error, side: CameraSide) -> String {
         switch error as? CameraCapture.CaptureError {
         case .accessDenied:
-            String(localized: "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.")
+            String(localized: "No access to the camera. Allow it in Settings.")
         case .noCamera:
-            side == .front ? String(localized: "Dieses Gerät hat keine Frontkamera.")
-                           : String(localized: "Dieses Gerät hat keine Rückkamera.")
+            side == .front ? String(localized: "This device has no front camera.")
+                           : String(localized: "This device has no back camera.")
         default:
-            String(localized: "Die Kamera konnte nicht eingerichtet werden.")
+            String(localized: "The camera couldn't be set up.")
         }
     }
 
@@ -528,16 +528,16 @@ final class MonitorModel {
     private func showSaveNote(saved: Int, endedEarly: Bool, failure: PhotoSaver.Failure?) {
         switch (saved, failure) {
         case (_, .denied?):
-            saveNote = String(localized: "Kein Zugriff auf Fotos. In den Einstellungen unter Rewynd › Fotos erlauben.")
+            saveNote = String(localized: "No access to Photos. Allow it in Settings under Rewynd › Photos.")
         case (0, _):
-            saveNote = String(localized: "Das Video konnte nicht gesichert werden.")
+            saveNote = String(localized: "The video could not be saved.")
         case (_, .failed?):
-            saveNote = String(localized: "\(saved) Videos in Fotos gesichert, eins ging nicht.")
+            saveNote = String(localized: "Saved \(saved) videos to Photos, one failed.")
         default:
-            saveNote = saved == 1 ? String(localized: "Video in Fotos gesichert.")
-                                  : String(localized: "\(saved) Videos in Fotos gesichert.")
+            saveNote = saved == 1 ? String(localized: "Video saved to Photos.")
+                                  : String(localized: "Saved \(saved) videos to Photos.")
             if endedEarly {
-                saveNote! += " " + String(localized: "Die Kamera wurde dabei gedreht, deshalb ist ein Video kürzer.")
+                saveNote! += " " + String(localized: "The camera was turned meanwhile, so one video is shorter.")
             }
         }
         saveNoteTask?.cancel()
