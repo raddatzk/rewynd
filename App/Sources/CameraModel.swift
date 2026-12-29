@@ -45,6 +45,11 @@ final class CameraModel {
     private(set) var statistics = CameraLink.Statistics()
     private(set) var capture: CameraCapture?
     let usesTestSource: Bool
+    /// The rate in use. The choice is remembered for the next start.
+    private(set) var framesPerSecond: Int
+    /// The rates this camera can do; the choice is only offered with more than one.
+    private(set) var frameRates: [Int] = [30]
+    private static let frameRateKey = "cameraFramesPerSecond"
 
     /// A paired monitor the user tapped; connecting waits for their confirmation.
     struct Confirmation: Identifiable, Equatable {
@@ -80,8 +85,11 @@ final class CameraModel {
         #else
         usesTestSource = UserDefaults.standard.bool(forKey: "testSource")
         #endif
+        let stored = UserDefaults.standard.integer(forKey: Self.frameRateKey)
+        let rate = CameraCapture.frameRates.contains(stored) ? stored : CameraCapture.frameRates[0]
+        framesPerSecond = rate
         let slot = slot
-        encoder = HEVCEncoder { sample in
+        encoder = HEVCEncoder(settings: .init(framesPerSecond: rate)) { sample in
             slot.link?.send(sample)
         }
         refreshKnownMonitors()
@@ -214,6 +222,28 @@ final class CameraModel {
         }
     }
 
+    /// 60 fps makes motion and slow motion smoother; 30 fps saves battery and keeps the device cooler.
+    func setFramesPerSecond(_ rate: Int) {
+        guard rate != framesPerSecond, frameRates.contains(rate) else { return }
+        UserDefaults.standard.set(rate, forKey: Self.frameRateKey)
+        if let capture {
+            capture.setFramesPerSecond(rate) { [weak self] actual in
+                self?.applied(framesPerSecond: actual)
+            }
+        } else if let synthetic {
+            synthetic.stop()
+            let source = SyntheticVideoSource(framesPerSecond: rate)
+            self.synthetic = source
+            source.start(handler: deliver)
+            applied(framesPerSecond: rate)
+        }
+    }
+
+    private func applied(framesPerSecond rate: Int) {
+        framesPerSecond = rate
+        encoder.setFramesPerSecond(rate)
+    }
+
     func cancelSearch() {
         pendingCode = nil
         scanFilter.reset()
@@ -339,18 +369,22 @@ final class CameraModel {
         }
     }
 
-    private func startSource() async {
+    /// Hands camera frames to the encoder.
+    private var deliver: @Sendable (CapturedFrame) -> Void {
         let slot = slot
         let encoder = encoder
-        let deliver: @Sendable (CapturedFrame) -> Void = { frame in
+        return { frame in
             // Only spend battery on encoding while a monitor is connected.
             guard slot.link != nil else { return }
             encoder.encode(frame)
         }
+    }
 
+    private func startSource() async {
         if usesTestSource {
-            let source = SyntheticVideoSource()
+            let source = SyntheticVideoSource(framesPerSecond: framesPerSecond)
             synthetic = source
+            frameRates = CameraCapture.frameRates
             source.start(handler: deliver)
             return
         }
@@ -359,12 +393,14 @@ final class CameraModel {
             captureMessage = Self.text(for: .accessDenied)
             return
         }
-        let capture = CameraCapture(frames: deliver) { [weak self] event in
+        let capture = CameraCapture(framesPerSecond: framesPerSecond, frames: deliver) { [weak self] event in
             Task { @MainActor in self?.handle(event) }
         }
         do {
             try capture.configure()
             self.capture = capture
+            frameRates = capture.supportedFrameRates
+            applied(framesPerSecond: capture.framesPerSecond)
             capture.start()
             updateScanning()
         } catch let error as CameraCapture.CaptureError {

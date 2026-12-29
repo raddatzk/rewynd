@@ -2,7 +2,7 @@
 import Foundation
 import Synchronization
 
-/// One of the device's cameras at 1080p and 30 fps, the back camera unless told otherwise.
+/// One of the device's cameras at 1080p and 30 or 60 fps, the back camera unless told otherwise.
 ///
 /// Frames are not rotated on the camera: each frame carries the rotation the monitor has to
 /// apply, which is cheaper than rotating every image here.
@@ -40,7 +40,12 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
 
     /// For `AVCaptureVideoPreviewLayer`.
     public let session = AVCaptureSession()
-    public let framesPerSecond: Int32 = 30
+    /// The rates the user can choose from; 60 only where the camera does 1080p at 60 fps.
+    public static let frameRates = [30, 60]
+    /// The rate in use, after `configure()`.
+    public var framesPerSecond: Int { frameRate.load(ordering: .relaxed) }
+    /// The rates of `frameRates` this camera supports, after `configure()`.
+    public private(set) var supportedFrameRates: [Int] = [30]
 
     private let sessionQueue = DispatchQueue(label: "rewynd.capture.session")
     private let outputQueue = DispatchQueue(label: "rewynd.capture.output", qos: .userInteractive)
@@ -48,6 +53,8 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
     private let metadataOutput = AVCaptureMetadataOutput()
     private let codeHandler = Mutex<CodeHandlerBox?>(nil)
     private let rotation = Atomic<UInt16>(90)
+    private let frameRate = Atomic<Int>(30)
+    private let requestedFrameRate: Int
     private let frameHandler: @Sendable (CapturedFrame) -> Void
     private let eventHandler: @Sendable (Event) -> Void
     public let position: AVCaptureDevice.Position
@@ -57,9 +64,10 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
     private var rotationObservation: NSKeyValueObservation?
     private var notificationTokens: [NSObjectProtocol] = []
 
-    public init(position: AVCaptureDevice.Position = .back, frames: @escaping @Sendable (CapturedFrame) -> Void,
-                events: @escaping @Sendable (Event) -> Void) {
+    public init(position: AVCaptureDevice.Position = .back, framesPerSecond: Int = 30,
+                frames: @escaping @Sendable (CapturedFrame) -> Void, events: @escaping @Sendable (Event) -> Void) {
         self.position = position
+        self.requestedFrameRate = framesPerSecond
         self.frameHandler = frames
         self.eventHandler = events
         super.init()
@@ -87,7 +95,25 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
             throw CaptureError.noCamera
         }
         self.device = device
+        try configureSession(with: device)
 
+        // After the session's configuration is committed, so its preset doesn't undo the format.
+        supportedFrameRates = Self.frameRates.filter { Self.format(of: device, for: $0) != nil }
+        if supportedFrameRates.isEmpty { supportedFrameRates = [Self.frameRates[0]] }
+        let rate = supportedFrameRates.contains(requestedFrameRate) ? requestedFrameRate : supportedFrameRates[0]
+        try apply(framesPerSecond: rate, to: device)
+
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        rotationCoordinator = coordinator
+        rotation.store(Self.degrees(coordinator.videoRotationAngleForHorizonLevelCapture), ordering: .relaxed)
+        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.new]) { [weak self] coordinator, _ in
+            self?.rotation.store(Self.degrees(coordinator.videoRotationAngleForHorizonLevelCapture), ordering: .relaxed)
+        }
+        observeInterruptions()
+    }
+
+    @MainActor
+    private func configureSession(with device: AVCaptureDevice) throws {
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         if session.canSetSessionPreset(.hd1920x1080) {
@@ -116,25 +142,56 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
             session.addOutput(metadataOutput)
             metadataOutput.setMetadataObjectsDelegate(self, queue: .main)
         }
+    }
 
+    /// Switches the frame rate, also while running. A rate the camera can't do is ignored;
+    /// `done` gets the rate in use, on the main queue.
+    public func setFramesPerSecond(_ framesPerSecond: Int, done: @escaping @MainActor @Sendable (Int) -> Void) {
+        guard let device else { return }
+        sessionQueue.async { [self] in
+            try? apply(framesPerSecond: framesPerSecond, to: device)
+            let current = self.framesPerSecond
+            Task { @MainActor in done(current) }
+        }
+    }
+
+    /// Sets the frame rate, changing to a 1080p format that supports it where the current one doesn't.
+    private func apply(framesPerSecond fps: Int, to device: AVCaptureDevice) throws {
         try device.lockForConfiguration()
-        let frameDuration = CMTime(value: 1, timescale: framesPerSecond)
-        let supports30 = device.activeFormat.videoSupportedFrameRateRanges.contains {
-            $0.minFrameRate <= Double(framesPerSecond) && Double(framesPerSecond) <= $0.maxFrameRate
+        defer { device.unlockForConfiguration() }
+        if !Self.supports(device.activeFormat, fps), let format = Self.format(of: device, for: fps) {
+            // Replaces the session preset; the format keeps 1080p.
+            device.activeFormat = format
         }
-        if supports30 {
-            device.activeVideoMinFrameDuration = frameDuration
-            device.activeVideoMaxFrameDuration = frameDuration
-        }
-        device.unlockForConfiguration()
+        guard Self.supports(device.activeFormat, fps) else { return }
+        let duration = CMTime(value: 1, timescale: CMTimeScale(fps))
+        device.activeVideoMinFrameDuration = duration
+        device.activeVideoMaxFrameDuration = duration
+        frameRate.store(fps, ordering: .relaxed)
+    }
 
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
-        rotationCoordinator = coordinator
-        rotation.store(Self.degrees(coordinator.videoRotationAngleForHorizonLevelCapture), ordering: .relaxed)
-        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.new]) { [weak self] coordinator, _ in
-            self?.rotation.store(Self.degrees(coordinator.videoRotationAngleForHorizonLevelCapture), ordering: .relaxed)
+    private static func supports(_ format: AVCaptureDevice.Format, _ fps: Int) -> Bool {
+        format.videoSupportedFrameRateRanges.contains { $0.minFrameRate <= Double(fps) && Double(fps) <= $0.maxFrameRate }
+    }
+
+    /// A 1920×1080 format for `fps`: the one in use if it can, else preferably not binned and in
+    /// the pixel format the output delivers, so nothing has to be converted.
+    private static func format(of device: AVCaptureDevice, for fps: Int) -> AVCaptureDevice.Format? {
+        if supports(device.activeFormat, fps) { return device.activeFormat }
+        let candidates = device.formats.filter { format in
+            let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            return size.width == 1920 && size.height == 1080 && supports(format, fps)
         }
-        observeInterruptions()
+        func rank(_ format: AVCaptureDevice.Format) -> Int {
+            let subtype = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+            #if os(iOS)
+            let binned = format.isVideoBinned
+            #else
+            let binned = false
+            #endif
+            return (binned ? 0 : 2) + (subtype == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ? 1 : 0)
+        }
+        return candidates.max { rank($0) < rank($1) }
     }
 
     /// Reports QR codes in the camera image until `stopScanningCodes()`. Called on the main queue.

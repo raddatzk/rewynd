@@ -16,6 +16,9 @@ struct CameraScreen: View {
             VStack(spacing: 12) {
                 HStack(spacing: 10) {
                     BackButton(action: exit)
+                    if model.frameRates.count > 1 {
+                        FrameRateMenu(model: model)
+                    }
                     Spacer()
                     StatusPill(text: statusText, color: statusColor, symbol: statusSymbol)
                 }
@@ -130,6 +133,40 @@ struct CameraScreen: View {
     private func exit() {
         model.stop()
         onExit()
+    }
+}
+
+/// Picks 30 or 60 fps; also while streaming. The pill always says the rate in use.
+private struct FrameRateMenu: View {
+    var model: CameraModel
+    @ScaledMetric(relativeTo: .subheadline) private var barHeight = Theme.barHeight
+
+    var body: some View {
+        Menu {
+            Picker(selection: Binding(get: { model.framesPerSecond }, set: { model.setFramesPerSecond($0) })) {
+                ForEach(model.frameRates, id: \.self) { rate in
+                    Text(verbatim: Self.label(rate)).tag(rate)
+                }
+            } label: {
+                Text("Frame rate")
+            }
+            .pickerStyle(.inline)
+            Text("60 fps is smoother but uses more battery.")
+        } label: {
+            Text(verbatim: Self.label(model.framesPerSecond))
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 14)
+                .frame(minHeight: barHeight)
+                .background(Theme.chrome, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .accessibilityLabel("Frame rate")
+        .accessibilityValue(Text(verbatim: Self.label(model.framesPerSecond)))
+    }
+
+    private static func label(_ rate: Int) -> String {
+        String(localized: "\(rate) fps")
     }
 }
 

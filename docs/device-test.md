@@ -55,6 +55,12 @@ Run each for 30 minutes in Delay 20 s with the diagnostics panel open (ⓘ on th
 - [ ] Front camera of the iPad saved: not mirrored, like on the monitor.
 - [ ] Photos access denied in Settings → "Sichern": the banner says how to allow it.
 
+## Frame rate
+- [ ] Camera screen: the pill next to back says "30 fps"; the menu offers 60 fps (on an iPhone that can't do 1080p at 60 fps there is no pill). Switch to 60 while streaming: the picture continues after a short jolt, the monitor's diagnostics show about 60 fps received and displayed.
+- [ ] Replay at 60 fps: ¼× slow motion is visibly smoother; one frame back/forward moves by half as much. A saved video plays at real speed.
+- [ ] Back camera and front camera at 60 fps; quit and reopen the app: 60 fps is still chosen.
+- [ ] 15 minutes at 60 fps: does the iPhone get warm, does the stream stay smooth?
+
 ## Accessibility
 - [ ] Settings › Accessibility › Display & Text Size › Color Filters › Grayscale: modes and states still readable.
 - [ ] Settings › Accessibility › Display & Text Size › Increase Contrast: text and controls still clear.

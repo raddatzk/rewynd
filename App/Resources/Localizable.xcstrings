@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld fps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fps"
+          }
+        }
+      }
+    },
     "%lld fps · %lld frames · %lld restarts": {
       "localizations": {
         "de": {
@@ -137,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "2×"
+          }
+        }
+      }
+    },
+    "60 fps is smoother but uses more battery.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 fps ist flüssiger, braucht aber mehr Akku."
           }
         }
       }
@@ -677,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergessen …"
+          }
+        }
+      }
+    },
+    "Frame rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildrate"
           }
         }
       }
