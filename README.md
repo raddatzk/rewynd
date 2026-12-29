@@ -1,105 +1,50 @@
 # Rewynd
 
-Delayed video replay between iPhone and iPad, entirely local. See [VISION.md](VISION.md).
+**Do it once, watch it as often as you like.**
 
-Current state: **M1** on `main` (one camera, one monitor, live or fixed 20 s delay, no pairing).
-**M2** in progress on `m2`: QR pairing with TLS, remembered cameras, adjustable delay, replay of
-twice the delay with filmstrip, start/end handles, frame steps and 0.25x to 2x. See [docs/M2-plan.md](docs/M2-plan.md).
-**M3** in progress on `m3`: up to 4 cameras in a grid, tap to enlarge, synchronised replay, bit rate
-shared between cameras, test cameras in the settings. See [docs/M3-plan.md](docs/M3-plan.md).
-**M4** in progress on `m3`: replay selection saved to Photos without re-encoding, welcome screen with
-the three phases, switcher named Live | Delay X s | Replay. See [docs/M4-plan.md](docs/M4-plan.md).
+You practise a move, a swing, a jump or a dance step, and you'd love to see what it actually looked like. Rewynd shows you, a few seconds later, on the big screen in front of you. No filming, stopping, scrolling back and starting again: just keep going and look up whenever you want.
 
-## Layout
+An iPhone films you. An iPad shows you yourself, with a delay or as a replay. That's all you need.
 
-```
-App/                 SwiftUI app: role picker, camera screen, monitor screen
-RewyndKit/           Swift package with the testable modules
-  Sources/Media      Shared value types: timestamps, stream format, encoded samples
-  Sources/Buffer     Ring buffer, playout timing, playback cursor (no UI, no network)
-  Sources/Transport  Bonjour discovery, wire protocol, camera link, monitor receiver
-  Sources/Capture    Camera, synthetic test source, HEVC encoder
-  Sources/Playback   Sample buffers and display via AVSampleBufferDisplayLayer
-project.yml          XcodeGen spec; the .xcodeproj is generated and not checked in
-```
+## How it works
 
-## Build and run
+**1. Live – set up**
+Put the iPhone where it sees you and the iPad where you can see it. The live picture tells you whether everything is in frame.
 
-```bash
-brew install xcodegen
-```
+**2. Delay – practise**
+Switch to the delay and the picture arrives a few seconds late. Do your attempt, look up, and there it is. Keep going until you think you've nailed it.
 
-```bash
-xcodegen generate
-```
+**3. Replay – take a closer look**
+Tap Replay and the last moments stand still for you: watch them in slow motion, frame by frame, as often as you like. If it's worth keeping, save it to Photos.
 
-```bash
-open Rewynd.xcodeproj
-```
+## What you can do with it
 
-Signing uses team `MDQY93XVHF` with automatic signing, bundle id `me.raddatz.rewynd`.
+- **Set the delay to fit your exercise**, from 5 seconds to 2 minutes. The replay holds twice that, with your last attempt already picked out.
+- **Look closely:** slow motion down to a quarter speed, single frames forward and back, start and end exactly where you want.
+- **See every angle:** connect up to four cameras. They line up side by side, and in the replay they all show the same moment, so one attempt can be seen from the front and the side at once.
+- **Use the iPad's camera too:** the front camera films you while you watch, the back camera lets someone else hold the iPad and film you.
+- **Keep your best attempts:** save the replay to Photos in full quality. With several cameras, Rewynd asks which ones you want, so your storage doesn't fill up by accident.
+- **No Wi-Fi? No problem.** Leave Wi-Fi switched on and the devices find each other directly, in the gym, the park or the garage.
+- **Set up once:** scan a QR code on the iPad and the iPhone is paired. Next time it connects with one tap, and comes back on its own after the iPhone was locked.
+- **Several setups side by side:** give each iPad its own name and colour, so every camera joins the right one.
 
-## Tests
+## Private by design
 
-The modules are tested on the Mac, no simulator needed:
+Rewynd works only on your own devices. There's no account, no cloud and no tracking. The video goes straight from the iPhone to the iPad, and nowhere else unless you save it to Photos yourself.
 
-```bash
-swift test --package-path RewyndKit
-```
+## Getting started
 
-## Test source
+1. Install Rewynd on an iPhone and an iPad (iOS 18 or later). It isn't in the App Store yet; see [Building it yourself](#building-it-yourself).
+2. On the iPad, choose **Monitor**. It shows a QR code.
+3. On the iPhone, choose **Camera** and point it at the QR code.
+4. Done: the iPad shows what the iPhone sees. Switch between **Live**, **Delay** and **Replay** at the bottom of the screen.
 
-In the simulator the camera role always uses a synthetic picture with a clock and a
-frame counter, so two simulators can stream to each other. On a device the test source
-can be forced with the launch argument `-testSource YES`.
+Any iPhone or iPad can be either the camera or the monitor. Rewynd speaks English and German.
 
-Comparing the clock shown on the monitor with a real clock shows the actual delay.
+## Building it yourself
 
-## Languages
-
-German is the development language, English the second one. UI text lives in
-`App/Resources/Localizable.xcstrings`, permission prompts in `App/Resources/InfoPlist.xcstrings`.
-Write new UI text in German, as `Text("…")` or `String(localized: "…")` (a plain `String` passed to
-`Text` is shown as is). Xcode adds new keys to the catalog when building in the IDE; `xcodebuild`
-does not, so after a command-line build add the English translation for any new key by hand or in Xcode.
-
-## Implementation notes
-
-- **Network:** classic `NWListener`/`NWBrowser`/`NWConnection` with `includePeerToPeer`. The newer
-  structured `NetworkConnection` API needs iOS 26. Messages are framed by hand
-  (`[type][length][payload]`, see `WireProtocol.swift`) instead of with `NWProtocolFramer`, which keeps
-  the parser a pure, unit-tested value type.
-- **Back pressure:** above about 1 s of unsent video the camera drops frames until the queue has
-  drained and the next keyframe arrives, so the monitor only receives decodable runs.
-- **Timing:** the monitor plays frames at `presentationTime + offset`, an offset that only moves
-  later. Frames that arrive in bursts (peer-to-peer Wi-Fi does that) still play at their original
-  pace. The delay is measured against the monitor's own clock.
-- **Display:** `AVSampleBufferDisplayLayer.sampleBufferRenderer`; enqueueing on the layer itself is
-  deprecated since iOS 18. The renderer decodes; frames needed only to reach a seek target are
-  marked `DoNotDisplay`.
-- **Encoder:** real-time HEVC without frame reordering, keyframe at most every second. The
-  low-latency rate control mode is not used: it forces an endless GOP.
-- **Rotation:** frames are sent in sensor orientation with the rotation from
-  `AVCaptureDevice.RotationCoordinator`; the monitor rotates the layer.
-- **Pitfall:** don't store a closure directly as a `Mutex` value. In debug builds every access
-  wraps it in another reabstraction thunk until the stack overflows. Box it in a class
-  (`ReportSink`) or keep it as a field of a struct.
-
-## Testing on devices
-
-The full checklist for iPhone and iPad is in [docs/device-test.md](docs/device-test.md).
-
-## M1 acceptance test on real devices
-
-1. iPad: **Monitor**. iPhone: **Kamera**, tap the iPad in the list.
-2. Align the camera in **Live**, then switch to **Delay 20 s**.
-3. Tap the info button on the monitor: the panel shows buffer size, frame rates, dropped
-   frames and the app's memory footprint.
-4. Let it run for 30 minutes. Memory must level off after about 3 minutes (the buffer is
-   then full and old frames are evicted) and must not grow after that.
-5. Repeat without a router: Wi-Fi switched **on** on both devices but not joined to any
-   network. The devices then use Wi-Fi peer-to-peer (AWDL).
+Rewynd is open source. How to build and run it, and how it works inside, is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Source: https://github.com/raddatzk/rewynd
+MIT, see [LICENSE](LICENSE).
