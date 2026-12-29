@@ -18,8 +18,9 @@ struct CameraGrid: View {
         GeometryReader { geometry in
             let full = CGRect(origin: .zero, size: geometry.size)
             let gridArea = CGRect(x: 16, y: top, width: max(full.width - 32, 1), height: max(bottom - top, 1))
-            let places = Self.places(count: model.feeds.count, in: model.feeds.count == 1 ? full : gridArea,
-                                     aspect: Self.aspect(of: model.feeds.first))
+            // Each camera with its own format: one held upright must not turn the others upright.
+            let places = Self.places(aspects: model.feeds.map(Self.aspect(of:)),
+                                     in: model.feeds.count == 1 ? full : gridArea)
             let focused = model.feeds.count > 1 ? model.focusedID : nil
             ZStack(alignment: .topLeading) {
                 ForEach(Array(model.feeds.enumerated()), id: \.element.id) { index, feed in
@@ -50,16 +51,20 @@ struct CameraGrid: View {
     }
 
     /// Grid places: as many columns as show the pictures largest, e.g. 2×2 on a landscape iPad,
-    /// four rows on top of each other in portrait.
-    static func places(count: Int, in area: CGRect, aspect: CGFloat = 16.0 / 9.0, spacing: CGFloat = 6) -> [CGRect] {
+    /// four rows on top of each other in portrait. Each picture counts with its own format
+    /// (width over height), so mixed upright and landscape cameras get the best common grid.
+    static func places(aspects: [CGFloat], in area: CGRect, spacing: CGFloat = 6) -> [CGRect] {
+        let count = aspects.count
         guard count > 0 else { return [] }
         if count == 1 { return [area] }
         func pictureArea(columns: Int) -> CGFloat {
             let rows = (count + columns - 1) / columns
             let width = (area.width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
             let height = (area.height - spacing * CGFloat(rows - 1)) / CGFloat(rows)
-            let fitted = min(width, height * aspect)
-            return fitted * (fitted / aspect)
+            return aspects.reduce(0) { total, aspect in
+                let fitted = min(width, height * aspect)
+                return total + fitted * (fitted / aspect)
+            }
         }
         let columns = (1...count).max { pictureArea(columns: $0) < pictureArea(columns: $1) } ?? 1
         let rows = (count + columns - 1) / columns
