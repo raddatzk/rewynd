@@ -3,6 +3,8 @@ import SwiftUI
 /// Facts about the app shown on "Über Rewynd".
 enum AppInfo {
     static let repository = URL(string: "https://github.com/raddatzk/rewynd")!
+    /// The privacy policy, in English.
+    static let privacyPolicy = URL(string: "https://github.com/raddatzk/rewynd/blob/main/PRIVACY.md")!
     /// The licence the source is published under (LICENSE in the repository).
     static let license = "MIT"
 
@@ -30,6 +32,9 @@ struct AboutView: View {
             Section {
                 Label("Rewynd works only on your devices: no account, no cloud, no analytics. The picture goes straight from the iPhone to the iPad, and into Photos only when you save it.",
                       systemImage: "lock.fill")
+                Link(destination: AppInfo.privacyPolicy) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
             } header: {
                 Text("Privacy")
             }

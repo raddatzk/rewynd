@@ -30,7 +30,7 @@ Tap Replay and the last moments stand still for you: watch them in slow motion, 
 
 ## Private by design
 
-Rewynd works only on your own devices. There's no account, no cloud and no tracking. The video goes straight from the iPhone to the iPad, and nowhere else unless you save it to Photos yourself.
+Rewynd works only on your own devices. There's no account, no cloud and no tracking. The video goes straight from the iPhone to the iPad, and nowhere else unless you save it to Photos yourself. The details are in the [privacy policy](PRIVACY.md).
 
 ## Getting started
 
