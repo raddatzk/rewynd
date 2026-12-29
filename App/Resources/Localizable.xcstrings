@@ -321,6 +321,16 @@
         }
       }
     },
+    "Bilder von %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pictures from %@"
+          }
+        }
+      }
+    },
     "Code als Text": {
       "localizations": {
         "en": {

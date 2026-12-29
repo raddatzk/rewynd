@@ -137,6 +137,7 @@ struct FilmstripScrubber: View {
                         .gesture(scrubGesture(width: width))
                         .accessibilityElement()
                         .accessibilityLabel("Position im Replay")
+                        .accessibilityHint(model.filmstripCamera.map { String(localized: "Bilder von \($0.name)") } ?? "")
                         .accessibilityValue(secondsText(position - start))
                         .accessibilityAdjustableAction { direction in
                             model.stepLoop(by: direction == .increment ? 5 : -5)
@@ -163,6 +164,12 @@ struct FilmstripScrubber: View {
             HStack {
                 Text(relativeText(start))
                 Spacer()
+                if let camera = model.filmstripCamera {
+                    // In the grid: whose pictures these are. Enlarging a camera makes it the leader.
+                    Label(camera.name, systemImage: "film")
+                        .lineLimit(1)
+                    Text(verbatim: "·")
+                }
                 Text("\(secondsText(position - start)) / \(secondsText(end - start))")
                     .foregroundStyle(Theme.text)
                 Spacer()

@@ -36,6 +36,7 @@ Run each for 30 minutes in Delay 20 s with the diagnostics panel open (ⓘ on th
 - [ ] Monitor settings › Testkameras 3: four tiles; in portrait they stack, in landscape 2×2.
 - [ ] Tap a tile: it grows to full screen, the grid button (top left) goes back.
 - [ ] Replay in the grid: all tiles show the same moment (compare the clocks of the test pictures).
+- [ ] Filmstrip in the grid: its camera's name is shown under it. Enlarge another camera, go back to the grid: the filmstrip now shows that camera and keeps it.
 - [ ] Mixed formats: connect an iPhone held upright first, then landscape cameras: landscape iPad shows 2×2, not four upright columns, whatever the order.
 - [ ] Two or three real cameras: all stream at once; diagnostics show each camera's fps.
 - [ ] Disconnect one camera: its tile says the connection was lost, the others keep running; "Trennen" on the tile frees the place, and when that iPhone comes back it says it was disconnected and stays away until connected on the iPhone.

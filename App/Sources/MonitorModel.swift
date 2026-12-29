@@ -78,8 +78,24 @@ final class MonitorModel {
         return feeds.count == 1 ? feeds[0] : nil
     }
 
-    /// The camera whose state the controls and diagnostics show: the enlarged one, else the first.
-    var referenceFeed: CameraFeed? { focusedFeed ?? feeds.first }
+    /// The camera last enlarged. It leads the replay (filmstrip, frame steps) and keeps leading
+    /// in the grid until another one is enlarged.
+    private(set) var leaderID: String?
+    /// Until one is chosen: the camera whose replay covers the window best, picked when the
+    /// replay starts. A camera that paused or joined late would leave gaps in the filmstrip.
+    private var autoLeaderID: String?
+
+    /// The camera whose state the controls, the filmstrip and the diagnostics follow.
+    var referenceFeed: CameraFeed? {
+        if let focusedFeed { return focusedFeed }
+        for id in [leaderID, looping ? autoLeaderID : nil].compactMap({ $0 }) {
+            if let feed = feeds.first(where: { $0.id == id }) { return feed }
+        }
+        return feeds.first
+    }
+
+    /// Which camera's pictures the filmstrip shows; nil with one camera, where it is obvious.
+    var filmstripCamera: CameraFeed? { feeds.count > 1 ? referenceFeed : nil }
 
     var loopState: LoopState? { referenceFeed?.loopState }
 
@@ -197,6 +213,8 @@ final class MonitorModel {
         feeds.forEach { $0.stop() }
         feeds = []
         focusedID = nil
+        leaderID = nil
+        autoLeaderID = nil
         registry.removeAll()
         statisticsTask?.cancel()
         if let memoryObserver {
@@ -282,6 +300,8 @@ final class MonitorModel {
     func focus(_ id: String?) {
         guard focusedID != id else { return }
         focusedID = id
+        // Brought to the front, it leads from now on, also back in the grid.
+        if let id { leaderID = id }
         if looping { renderFilmstrip() }
     }
 
@@ -301,7 +321,10 @@ final class MonitorModel {
         feed.stop()
         registry.remove(id)
         if focusedID == id { focusedID = nil }
+        if leaderID == id { leaderID = nil }
+        if autoLeaderID == id { autoLeaderID = nil }
         applyMode()
+        if looping { renderFilmstrip() }
     }
 
     /// Turns this device's camera on as a tile, or off.
@@ -407,11 +430,15 @@ final class MonitorModel {
         case .loop:
             guard !looping else { return }
             looping = startReplay()
-            if looping { renderFilmstrip() }
+            if looping {
+                autoLeaderID = mostCompleteReplay()
+                renderFilmstrip()
+            }
         case .live, .delayed:
             if looping {
                 feeds.forEach { $0.store.stopLoop() }
                 looping = false
+                autoLeaderID = nil
                 filmstripTask?.cancel()
                 filmstrip = []
             }
@@ -431,6 +458,16 @@ final class MonitorModel {
             started = true
         }
         return started
+    }
+
+    /// The camera with the most keyframes in its replay, i.e. the fewest gaps; the first on a tie.
+    private func mostCompleteReplay() -> String? {
+        var best: (id: String, count: Int)?
+        for feed in feeds {
+            let count = feed.store.loopKeyframes.count
+            if count > (best?.count ?? 0) { best = (feed.id, count) }
+        }
+        return best?.id
     }
 
     func setLoopPaused(_ paused: Bool) { feeds.forEach { $0.store.setLoopPaused(paused) } }
