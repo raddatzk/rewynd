@@ -36,13 +36,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rewynd nutzt die Kamera, um das Bild an deinen Monitor zu senden."
+            "value" : "Rewynd nutzt die Kamera, um dich zu filmen und das Bild auf dem Monitor zu zeigen, auch auf diesem Gerät."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rewynd uses the camera to stream video to your monitor device."
+            "value" : "Rewynd uses the camera to film you and show the picture on your monitor, also on this device."
           }
         }
       }

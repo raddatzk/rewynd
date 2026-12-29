@@ -37,7 +37,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 |---|---|
 | Live | Picture as direct as possible, for alignment |
 | Delayed | Runs permanently offset by X seconds |
-| Replay | The last 2 × X seconds are frozen, up to the picture being shown (from Live: up to now). The last X seconds, one attempt, are selected and play; handles widen or narrow the part |
+| Replay | The last 2 × X seconds up to now are frozen, also from the delay: the attempt made while the delay ran has not been on screen yet. The last X seconds, one attempt, are selected and play, starting at the picture the delay was showing; handles widen or narrow the part |
 
 - Delay: 5 to 120 seconds, default 20. The delay is the time an attempt takes, so the replay is derived from it.
 - The three modes are one switcher: Live | −X s | Replay. The selected part always shows the current mode.
@@ -46,6 +46,7 @@ Existing apps are subscriptions, run on a single device only, need internet, or 
 - "Back to the delay" ends the replay; the delayed picture continues without a gap.
 - Grid: 1 to 4 cameras. The number of columns is the one that shows the pictures largest (2×2 on a landscape iPad, rows on top of each other in portrait). A camera that drops keeps its tile until it comes back or is removed.
 - In the grid the replay is synchronised: every camera freezes the same instants on the monitor's clock and all follow one playhead, so one attempt is seen from every angle.
+- The monitor's own camera can be one of the cameras (settings, front or back). Front: it films you while you watch. Back: someone else holds the monitor and films you, with the replay in their hands. It is encoded like an iPhone's and goes straight into the buffer, without the network, and it takes one of the four places. The front camera is not mirrored, so it matches the other angles.
 
 ## Design
 
@@ -94,7 +95,7 @@ Monitor:  Network.framework -> RingBuffer -> PlaybackCursor -> AVSampleBufferDis
 
 - Memory: about 60 MB per minute and camera at 8 Mbit/s.
 - Fixed upper limit per camera; oldest frames are dropped first, always up to a keyframe.
-- Size follows the delay: 3 × X + 15 seconds per camera (the delay plus a replay of 2 × X before the picture shown). React to memory warnings by shrinking, never below what the delay needs.
+- Size follows the delay: 3 × X + 15 seconds per camera (a replay of 2 × X up to now, the delay, and some margin). React to memory warnings by shrinking, never below what the delay needs.
 - A replay holds on to its window. New frames keep arriving in parallel.
 
 ### Modules

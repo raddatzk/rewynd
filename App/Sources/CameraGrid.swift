@@ -127,17 +127,28 @@ struct CameraTile: View {
 
     /// Long press on a tile, also full screen, and VoiceOver's actions.
     @ViewBuilder private var actions: some View {
-        if feed.connection.isLost || feed.isTest {
+        switch feed.kind {
+        case .local:
+            Button(model.ownCameraSide == .front ? "Zur Rückkamera wechseln" : "Zur Frontkamera wechseln",
+                   systemImage: "arrow.triangle.2.circlepath.camera") {
+                model.ownCameraSide = model.ownCameraSide == .front ? .back : .front
+            }
+            Button("Ausschalten", systemImage: "video.slash") { model.setOwnCamera(false) }
+        case .test:
             Button("Entfernen", systemImage: "xmark.circle") {
                 withAnimation(.snappy) { model.remove(feed.id) }
             }
-        }
-        if feed.connection == .connected, !feed.isTest {
-            Button("Trennen", systemImage: "bolt.horizontal.circle") {
-                withAnimation(.snappy) { model.disconnect(feed.id) }
+        case .remote:
+            if feed.connection.isLost {
+                Button("Entfernen", systemImage: "xmark.circle") {
+                    withAnimation(.snappy) { model.remove(feed.id) }
+                }
             }
-        }
-        if !feed.isTest {
+            if feed.connection == .connected {
+                Button("Trennen", systemImage: "bolt.horizontal.circle") {
+                    withAnimation(.snappy) { model.disconnect(feed.id) }
+                }
+            }
             Button("Vergessen …", systemImage: "trash", role: .destructive) { confirmsForget = true }
         }
     }
@@ -162,6 +173,10 @@ private struct TileLabel: View {
 
     private var symbol: String {
         if feed.isTest { return "testtube.2" }
+        if feed.kind == .local {
+            if feed.interrupted { return "pause.circle" }
+            return UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+        }
         switch feed.connection {
         case .connected: return feed.interrupted ? "pause.circle" : "video.fill"
         case .paused: return "pause.circle"
@@ -193,7 +208,8 @@ struct FeedNote {
         }
         if feed.interrupted {
             kind = .paused
-            text = String(localized: "Kamera pausiert, z. B. weil die App im Hintergrund ist.")
+            text = feed.pauseNote.map { String(localized: "Kamera pausiert: \($0)") }
+                ?? String(localized: "Kamera pausiert, z. B. weil die App im Hintergrund ist.")
             return
         }
         switch feed.report.status {

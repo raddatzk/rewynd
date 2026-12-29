@@ -448,7 +448,7 @@ final class CameraModel {
         }
     }
 
-    private static func text(for reason: CameraCapture.InterruptionReason) -> String {
+    static func text(for reason: CameraCapture.InterruptionReason) -> String {
         switch reason {
         case .background: String(localized: "App im Hintergrund")
         case .usedByAnotherApp: String(localized: "Eine andere App nutzt die Kamera")

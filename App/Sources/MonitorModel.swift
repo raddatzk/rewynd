@@ -1,4 +1,5 @@
 import Buffer
+import Capture
 import CoreImage.CIFilterBuiltins
 import Foundation
 import Media
@@ -56,7 +57,7 @@ final class MonitorModel {
         didSet { applyMode() }
     }
 
-    /// Seconds. Shared by all cameras. The replay covers twice this, up to the frame shown.
+    /// Seconds. Shared by all cameras. The replay covers twice this, up to now.
     var delaySeconds: Int = MonitorModel.storedSeconds("delaySeconds") {
         didSet {
             UserDefaults.standard.set(delaySeconds, forKey: "delaySeconds")
@@ -95,6 +96,18 @@ final class MonitorModel {
 
     var testCameraCount: Int { testCameras.count }
 
+    /// This device's camera as one more tile. Remembered.
+    private(set) var usesOwnCamera = UserDefaults.standard.bool(forKey: "ownCamera")
+    /// Front or back; the back camera when someone else holds the monitor and films.
+    var ownCameraSide = CameraSide(rawValue: UserDefaults.standard.string(forKey: "ownCameraSide") ?? "") ?? .front {
+        didSet {
+            UserDefaults.standard.set(ownCameraSide.rawValue, forKey: "ownCameraSide")
+            if ownCameraSide != oldValue, localCamera != nil { startLocalCamera() }
+        }
+    }
+    /// Why the own camera could not be turned on.
+    private(set) var ownCameraProblem: String?
+
     @ObservationIgnored private let registry = StreamRegistry()
     @ObservationIgnored private let pairingStore: any PairingStore = KeychainPairingStore()
     @ObservationIgnored private let monitorID = DeviceIdentity.id()
@@ -107,6 +120,7 @@ final class MonitorModel {
     @ObservationIgnored private var foregroundObserver: NSObjectProtocol?
     @ObservationIgnored private var filmstripTask: Task<Void, Never>?
     @ObservationIgnored private var testCameras: [TestCamera] = []
+    @ObservationIgnored private var localCamera: LocalCamera?
 
     init() {
         var color = UserDefaults.standard.string(forKey: "monitorColorHex") ?? ""
@@ -146,6 +160,7 @@ final class MonitorModel {
             listenProblem = .other(error.localizedDescription)
         }
 
+        if usesOwnCamera { startLocalCamera() }
         statisticsTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -171,6 +186,8 @@ final class MonitorModel {
         receiver = nil
         testCameras.forEach { $0.stop() }
         testCameras = []
+        localCamera?.stop()
+        localCamera = nil
         feeds.forEach { $0.stop() }
         feeds = []
         focusedID = nil
@@ -267,12 +284,90 @@ final class MonitorModel {
         if let index = testCameras.firstIndex(where: { $0.id == id }) {
             testCameras.remove(at: index).stop()
         }
+        if id == LocalCamera.id {
+            localCamera?.stop()
+            localCamera = nil
+            usesOwnCamera = false
+            UserDefaults.standard.set(false, forKey: "ownCamera")
+        }
         guard let index = feeds.firstIndex(where: { $0.id == id }) else { return }
         let feed = feeds.remove(at: index)
         feed.stop()
         registry.remove(id)
         if focusedID == id { focusedID = nil }
         applyMode()
+    }
+
+    /// Turns this device's camera on as a tile, or off.
+    func setOwnCamera(_ on: Bool) {
+        ownCameraProblem = nil
+        if on {
+            guard localCamera != nil || freeSlots > 0 else {
+                ownCameraProblem = String(localized: "Alle \(MonitorReceiver.maximumCameras) Plätze sind belegt.")
+                return
+            }
+            usesOwnCamera = true
+            UserDefaults.standard.set(true, forKey: "ownCamera")
+            startLocalCamera()
+        } else {
+            withAnimation(.snappy) { remove(LocalCamera.id) }
+        }
+    }
+
+    /// Starts the camera on the chosen side; a running one is replaced, its tile stays.
+    private func startLocalCamera() {
+        let hasTile = feeds.contains { $0.id == LocalCamera.id }
+        guard hasTile || freeSlots > 0 else {
+            usesOwnCamera = false
+            return
+        }
+        localCamera?.stop()
+        let store = registry.store(for: LocalCamera.id)
+        store.markDiscontinuity()
+        let camera = LocalCamera(side: ownCameraSide, store: store, bitRate: currentBitRate(adding: hasTile ? 0 : 1)) {
+            [weak self] event in self?.handleLocalCapture(event)
+        }
+        localCamera = camera
+        let feed = addFeed(id: LocalCamera.id, name: LocalCamera.name, kind: .local)
+        feed.interrupted = false
+        feed.pauseNote = nil
+        applyMode()
+        Task { [weak self] in
+            do {
+                try await camera.start()
+            } catch {
+                guard let self, self.localCamera === camera else { return }
+                self.remove(LocalCamera.id)
+                self.ownCameraProblem = Self.text(for: error, side: camera.side)
+            }
+        }
+    }
+
+    private func handleLocalCapture(_ event: CameraCapture.Event) {
+        guard let feed = feeds.first(where: { $0.id == LocalCamera.id }) else { return }
+        switch event {
+        case .running, .interruptionEnded:
+            feed.interrupted = false
+            feed.pauseNote = nil
+        case .interrupted(let reason):
+            feed.interrupted = true
+            feed.pauseNote = CameraModel.text(for: reason)
+        case .failed:
+            feed.interrupted = true
+            feed.pauseNote = String(localized: "Die Kamera meldet einen Fehler.")
+        }
+    }
+
+    private static func text(for error: Error, side: CameraSide) -> String {
+        switch error as? CameraCapture.CaptureError {
+        case .accessDenied:
+            String(localized: "Kein Zugriff auf die Kamera. In den Einstellungen erlauben.")
+        case .noCamera:
+            side == .front ? String(localized: "Dieses Gerät hat keine Frontkamera.")
+                           : String(localized: "Dieses Gerät hat keine Rückkamera.")
+        default:
+            String(localized: "Die Kamera konnte nicht eingerichtet werden.")
+        }
     }
 
     /// Test cameras fill free places; 0 removes them.
@@ -287,7 +382,7 @@ final class MonitorModel {
             let store = registry.store(for: "test-\(number)")
             let camera = TestCamera(number: number, store: store, bitRate: currentBitRate(adding: 1))
             testCameras.append(camera)
-            addFeed(id: camera.id, name: camera.name, isTest: true)
+            addFeed(id: camera.id, name: camera.name, kind: .test)
             camera.start()
         }
         applyMode()
@@ -297,8 +392,9 @@ final class MonitorModel {
 
     /// The switcher: live, delayed or replay.
     ///
-    /// The replay holds twice the delay up to the frame just shown and starts with the last
-    /// delay's worth: one attempt at the exercise, with room to look further back. All cameras
+    /// The replay holds twice the delay up to now and starts with the last delay's worth: from
+    /// the frame the delayed picture was showing, one attempt at the exercise, with room to look
+    /// further back. All cameras
     /// freeze the same instants on the monitor's clock, so they replay in step.
     func select(_ target: DisplayMode) {
         switch target {
@@ -319,7 +415,8 @@ final class MonitorModel {
 
     private func startReplay() -> Bool {
         let stores = feeds.map(\.store)
-        guard let end = referenceFeed?.store.replayEnd ?? stores.compactMap(\.replayEnd).max() else { return false }
+        // Up to now: the attempt made during the delay has not been on screen yet.
+        guard let end = stores.compactMap(\.newestPlayoutTime).max() else { return false }
         // Back to the oldest frame any camera has, so no camera's history is cut short.
         let oldest = stores.compactMap(\.oldestPlayoutTime).min() ?? end
         let start = max(end - delay * 2, oldest)
@@ -391,6 +488,9 @@ final class MonitorModel {
         registry.configure(mode: playback, limits: limits)
         let bitRate = currentBitRate()
         testCameras.forEach { $0.setBitRate(bitRate) }
+        localCamera?.setBitRate(bitRate)
+        // Cameras on this device take places the iPhones can no longer have.
+        receiver?.setLocalCameraCount(testCameras.count + (localCamera == nil ? 0 : 1))
     }
 
     /// What each camera sends with this many cameras (real ones are told the same by the receiver).
@@ -399,14 +499,14 @@ final class MonitorModel {
     }
 
     @discardableResult
-    private func addFeed(id: String, name: String, isTest: Bool = false) -> CameraFeed {
+    private func addFeed(id: String, name: String, kind: CameraFeed.Kind = .remote) -> CameraFeed {
         if let feed = feeds.first(where: { $0.id == id }) {
             feed.name = name
             feed.connection = .connected
             feed.interrupted = false
             return feed
         }
-        let feed = CameraFeed(id: id, name: name, store: registry.store(for: id), isTest: isTest)
+        let feed = CameraFeed(id: id, name: name, store: registry.store(for: id), kind: kind)
         feeds.append(feed)
         feed.start()
         applyMode()

@@ -29,6 +29,24 @@ struct EncoderTests {
         return samples.withLock { $0 }
     }
 
+    /// Stopping a camera while frames are still being encoded must not hang.
+    @Test func invalidateWhileFramesAreInFlightReturns() async throws {
+        let source = SyntheticVideoSource()
+        let encoder = HEVCEncoder(settings: .init()) { _ in }
+        for index in 0..<30 {
+            let time = CMTime(value: CMTimeValue(index), timescale: 30)
+            if let frame = source.makeFrame(index: index, presentationTime: time) { encoder.encode(frame) }
+        }
+        let done = Atomic(false)
+        Thread { encoder.invalidate(); done.store(true, ordering: .relaxed) }.start()
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !done.load(ordering: .relaxed), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let finished = done.load(ordering: .relaxed)
+        #expect(finished)
+    }
+
     @Test func producesAStreamTheMonitorCanUse() throws {
         let samples = encode(frames: 90)
         try #require(samples.count == 90)

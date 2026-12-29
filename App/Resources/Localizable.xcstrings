@@ -171,6 +171,16 @@
         }
       }
     },
+    "Alle %lld Plätze sind belegt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld places are taken."
+          }
+        }
+      }
+    },
     "Alle Kameras vergessen": {
       "localizations": {
         "en": {
@@ -241,6 +251,16 @@
         }
       }
     },
+    "Ausschalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Off"
+          }
+        }
+      }
+    },
     "Auto-Replay": {
       "localizations": {
         "en": {
@@ -291,12 +311,12 @@
         }
       }
     },
-    "Das Replay zeigt die doppelte Zeit bis zum gerade gezeigten Bild.": {
+    "Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The replay covers twice this time, up to the picture just shown."
+            "value": "The replay shows twice that time up to now. The last delay is selected: from the picture that was just on screen."
           }
         }
       }
@@ -401,6 +421,16 @@
         }
       }
     },
+    "Die Kamera meldet einen Fehler.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera reports an error."
+          }
+        }
+      }
+    },
     "Diese Kamera ist mit %@ noch nicht gekoppelt. QR-Code auf dem Monitor scannen.": {
       "localizations": {
         "en": {
@@ -421,12 +451,52 @@
         }
       }
     },
+    "Dieses Gerät hat keine Frontkamera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device has no front camera."
+          }
+        }
+      }
+    },
     "Dieses Gerät hat keine Rückkamera.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This device has no back camera."
+          }
+        }
+      }
+    },
+    "Dieses iPad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPad"
+          }
+        }
+      }
+    },
+    "Dieses iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone"
+          }
+        }
+      }
+    },
+    "Eigene Kamera mitnutzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this device's camera too"
           }
         }
       }
@@ -621,6 +691,16 @@
         }
       }
     },
+    "Hinten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "Ist WLAN eingeschaltet?": {
       "localizations": {
         "en": {
@@ -687,6 +767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Camera paused, e.g. because the app is in the background."
+          }
+        }
+      }
+    },
+    "Kamera pausiert: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera paused: %@"
           }
         }
       }
@@ -1251,6 +1341,26 @@
         }
       }
     },
+    "Vorne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        }
+      }
+    },
+    "Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front films you while you watch. Back when someone else holds the device and films you."
+          }
+        }
+      }
+    },
     "Warte auf das erste Bild …": {
       "localizations": {
         "en": {
@@ -1327,6 +1437,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Random colour"
+          }
+        }
+      }
+    },
+    "Zur Frontkamera wechseln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Front Camera"
+          }
+        }
+      }
+    },
+    "Zur Rückkamera wechseln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Back Camera"
           }
         }
       }

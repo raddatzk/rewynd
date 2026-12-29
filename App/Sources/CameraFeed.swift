@@ -1,3 +1,4 @@
+import AVFoundation
 import Buffer
 import Capture
 import CoreMedia
@@ -6,6 +7,7 @@ import Media
 import Observation
 import Playback
 import Synchronization
+import UIKit
 
 /// One camera on the monitor: its buffer, its player and what the tile shows about it.
 @MainActor
@@ -25,8 +27,13 @@ final class CameraFeed: Identifiable {
     var connection: Connection = .connected
     /// The camera reports that its capture stopped (app in the background, camera taken).
     var interrupted = false
-    /// Generated on this device, for trying the grid without cameras.
-    let isTest: Bool
+    /// Why, when it is known better than "paused"; this device's own camera knows.
+    var pauseNote: String?
+
+    enum Kind { case remote, test, local }
+    /// An iPhone over the network, a test picture, or this device's own camera.
+    let kind: Kind
+    var isTest: Bool { kind == .test }
     private(set) var report = VideoPlayer.Report(status: .noSignal, rotation: 0, displayedFrames: 0, rendererFailures: 0)
     private(set) var statistics = RingBuffer.Statistics()
     private(set) var displayedFramesPerSecond = 0
@@ -37,11 +44,11 @@ final class CameraFeed: Identifiable {
     @ObservationIgnored private var lastDisplayedFrames = 0
     @ObservationIgnored private var lastStoredFrames = 0
 
-    init(id: String, name: String, store: StreamStore, isTest: Bool = false) {
+    init(id: String, name: String, store: StreamStore, kind: Kind = .remote) {
         self.id = id
         self.name = name
         self.store = store
-        self.isTest = isTest
+        self.kind = kind
         player = VideoPlayer(store: store)
     }
 
@@ -162,6 +169,67 @@ final class TestCamera: Sendable {
 
     func stop() {
         source.stop()
+        encoder.invalidate()
+    }
+}
+
+enum CameraSide: String, CaseIterable, Sendable {
+    case front, back
+}
+
+/// This device's own camera, encoded like an iPhone's and stored without the network.
+/// The simulator has no camera and shows a test picture instead.
+@MainActor
+final class LocalCamera {
+    static let id = "local"
+    static var name: String {
+        UIDevice.current.userInterfaceIdiom == .pad ? String(localized: "Dieses iPad") : String(localized: "Dieses iPhone")
+    }
+
+    let side: CameraSide
+    private let encoder: HEVCEncoder
+    private let events: @MainActor @Sendable (CameraCapture.Event) -> Void
+    private var capture: CameraCapture?
+    private var synthetic: SyntheticVideoSource?
+
+    init(side: CameraSide, store: StreamStore, bitRate: Int,
+         events: @escaping @MainActor @Sendable (CameraCapture.Event) -> Void) {
+        self.side = side
+        self.events = events
+        let clock = SystemClock()
+        encoder = HEVCEncoder(settings: .init(averageBitRate: bitRate)) { sample in
+            store.append(sample, arrival: clock.now())
+        }
+    }
+
+    /// Asks for camera access the first time. Throws if the camera cannot be used.
+    func start() async throws {
+        let encoder = encoder
+        #if targetEnvironment(simulator)
+        let source = SyntheticVideoSource(width: 1280, height: 720, name: Self.name)
+        synthetic = source
+        source.start { frame in encoder.encode(frame) }
+        #else
+        guard await CameraCapture.requestAccess() else { throw CameraCapture.CaptureError.accessDenied }
+        let events = events
+        let capture = CameraCapture(position: side == .front ? .front : .back,
+                                    frames: { frame in encoder.encode(frame) },
+                                    events: { event in Task { @MainActor in events(event) } })
+        try capture.configure()
+        self.capture = capture
+        capture.start()
+        #endif
+    }
+
+    func setBitRate(_ bitRate: Int) {
+        encoder.setAverageBitRate(bitRate)
+    }
+
+    func stop() {
+        capture?.stop()
+        capture = nil
+        synthetic?.stop()
+        synthetic = nil
         encoder.invalidate()
     }
 }

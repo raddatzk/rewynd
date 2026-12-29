@@ -25,7 +25,7 @@
 		<string>_rewynd._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Rewynd uses the camera to stream video to your monitor device.</string>
+	<string>Rewynd uses the camera to film you and show the picture on your monitor, also on this device.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Rewynd finds and connects to your other devices on the local network. Video never leaves your devices.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

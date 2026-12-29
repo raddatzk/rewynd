@@ -15,6 +15,7 @@ Built on branch `m3`. The remaining M1/M2 device checks follow later (user's dec
 | 2. Buffer | Done: clips cut at shared instants, endless replays wrap in step, limits follow the bit rate; tests |
 | 3. Monitor model | Done: one feed per camera, test cameras |
 | 4. UI | Done: grid, enlarging, tile notes, grid button, settings reachable before a camera came; one camera can be disconnected (tile long press) or forgotten (settings list), via a `dismissed` message so it does not reconnect by itself |
+| 4b. Own camera | Done: the monitor's front or back camera as a tile, counted as a place; encoder invalidation no longer deadlocks (found while switching cameras) |
 | 5. Checks | Simulator: 1 real + 3 test cameras, grid, enlarging, synchronised replay, lost tile. Devices: open |
 
 Notes from building it:

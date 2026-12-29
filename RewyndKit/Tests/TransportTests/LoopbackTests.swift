@@ -669,6 +669,30 @@ struct LoopbackTests {
         #expect(secondLog.all.filter { if case .disconnected = $0 { true } else { false } }.isEmpty)
     }
 
+    @Test func camerasOnTheMonitorTakePlacesAndShareTheBitRate() async throws {
+        let monitorStore = InMemoryPairingStore()
+        let (receiver, port) = try await startMonitor(log: EventLog(), store: monitorStore)
+        defer { receiver.stop() }
+        receiver.setLocalCameraCount(3)
+        let firstLog = EventLog<CameraLink.Event>()
+        let first = try await pairedCamera(port: port, receiver: receiver, store: InMemoryPairingStore(), log: firstLog)
+        defer { first.stop() }
+        #expect(await firstLog.wait { _ in self.lastBitRate(firstLog) == 4_000_000 })
+
+        // Three local places and one camera: the monitor is full.
+        let secondLog = EventLog<CameraLink.Event>()
+        let second = link(to: port, credential: .pairing(receiver.pairingCode), store: InMemoryPairingStore(),
+                          cameraID: "camera-2", log: secondLog)
+        second.start()
+        defer { second.stop() }
+        #expect(await secondLog.wait { $0.contains { if case .monitorFull = $0 { true } else { false } } })
+        #expect(monitorStore.knownCameras().count == 1)
+
+        // Fewer local cameras: more bit rate for the one that streams.
+        receiver.setLocalCameraCount(0)
+        #expect(await firstLog.wait { _ in self.lastBitRate(firstLog) == 8_000_000 })
+    }
+
 }
 
 /// Over Bonjour a rejected key does not fail the connection, it hangs in `preparing`.

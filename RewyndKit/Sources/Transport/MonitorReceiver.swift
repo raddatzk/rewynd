@@ -46,6 +46,8 @@ public final class MonitorReceiver: Sendable {
         var stopped = false
         var name: String
         var color: String
+        /// Places taken by cameras on this device (its own camera, test pictures).
+        var localCameras = 0
         /// Key behind the QR code. New per session and after every pairing.
         var pairingKey = PairingKeys.random()
     }
@@ -145,6 +147,12 @@ public final class MonitorReceiver: Sendable {
     /// Asks a camera for a keyframe, e.g. after frames had to be dropped.
     public func requestKeyframe(cameraID: String) {
         state.withLock { $0.cameras[cameraID]?.connection }?.send(.requestKeyframe)
+    }
+
+    /// Cameras on the monitor itself take places too, and share the bit rate.
+    public func setLocalCameraCount(_ count: Int) {
+        state.withLock { $0.localCameras = max(0, count) }
+        sendBitRates()
     }
 
     /// IDs of the cameras connected now.
@@ -275,7 +283,7 @@ public final class MonitorReceiver: Sendable {
             if let claimedID, let previous = state.cameras[claimedID] {
                 return .replaces(previous.connection)
             }
-            return state.cameras.count < Self.maximumCameras ? .new : .full
+            return state.cameras.count + state.localCameras < Self.maximumCameras ? .new : .full
         }
         if case .full = admission {
             // Before pairing, so a full monitor does not use up the QR code.
@@ -309,8 +317,8 @@ public final class MonitorReceiver: Sendable {
 
     /// Tells every camera its share of the connection.
     private func sendBitRates() {
-        let connections = state.withLock { $0.cameras.values.map(\.connection) }
-        let bitRate = Self.bitRate(forCameraCount: connections.count)
+        let (connections, local) = state.withLock { ($0.cameras.values.map(\.connection), $0.localCameras) }
+        let bitRate = Self.bitRate(forCameraCount: connections.count + local)
         connections.forEach { $0.send(.bitRate(bitRate)) }
     }
 

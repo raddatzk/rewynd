@@ -24,7 +24,7 @@ Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the m
 
 ## M2
 - [ ] Delay 5–120 s in the settings; the shown delay matches (diagnostics: "lag").
-- [ ] Live | −X s | Replay switcher: from −X s, Replay starts with the X seconds up to the picture shown; the start handle sits in the middle of the filmstrip.
+- [ ] Live | −X s | Replay switcher: delay 10 s, move the camera in seconds 1 to 8, wait 2 s, Replay: the whole movement plays. The selection is the last X seconds up to now and starts at the picture the delay was showing; the start handle sits in the middle of the filmstrip.
 - [ ] Filmstrip: pictures appear; dragging a handle shows that picture; tapping or dragging the strip moves the playhead.
 - [ ] Pause, one frame back/forward, ¼× ½× 1× 2×; Auto-Replay off stops at the end handle, Play starts again at the start handle.
 - [ ] Nothing is lost during a replay: after "Zurück zum Delay" the delayed picture continues normally.
@@ -40,6 +40,7 @@ Run each for 30 minutes in −20 s with the diagnostics panel open (ⓘ on the m
 - [ ] Disconnect one camera: its tile says the connection was lost, the others keep running; "Entfernen" takes the tile away.
 - [ ] Long press a tile, in the grid and full screen: "Trennen" and "Vergessen …". Trennen: the tile goes, the iPhone says the monitor disconnected it and does not reconnect by itself; tapping the monitor on the iPhone brings it back. Vergessen asks first, then the iPhone says it needs the QR code again.
 - [ ] Settings › Gekoppelte Kameras: each paired camera with "Verbunden"/"Nicht verbunden"; swipe left or the ••• button for "Trennen" and "Vergessen". Forgetting one leaves the others paired.
+- [ ] Settings › Dieses iPad › "Eigene Kamera mitnutzen": the iPad asks for camera access once, then shows itself as a tile. Front is not mirrored (raise your right hand: it is on the left of the picture, as on the iPhone cameras). Long press → switch to the back camera: the tile stays, the picture restarts. With the own camera on, only three iPhones fit. Split View or Stage Manager: the tile says the camera is paused. Ten minutes with the own camera and two iPhones: is the iPad getting warm?
 - [ ] A fifth camera (e.g. with 3 test cameras and 2 real ones): it is turned away with a message on both sides.
 - [ ] 4 streams (real or test) for 15 minutes: smooth, memory levels off.
 

@@ -313,7 +313,29 @@ private struct MonitorSettings: View {
                 } header: {
                     Text("Zeit, gilt für alle Kameras")
                 } footer: {
-                    Text("Das Replay zeigt die doppelte Zeit bis zum gerade gezeigten Bild.")
+                    Text("Das Replay zeigt die doppelte Zeit bis jetzt. Ausgewählt ist die letzte Verzögerung: ab dem Bild, das gerade zu sehen war.")
+                }
+                Section {
+                    Toggle("Eigene Kamera mitnutzen", isOn: Binding(get: { model.usesOwnCamera },
+                                                                   set: { model.setOwnCamera($0) }))
+                        .disabled(!model.usesOwnCamera && model.freeSlots == 0)
+                    if model.usesOwnCamera {
+                        Picker("Kamera", selection: $model.ownCameraSide) {
+                            Text("Vorne").tag(CameraSide.front)
+                            Text("Hinten").tag(CameraSide.back)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                } header: {
+                    Text(LocalCamera.name)
+                } footer: {
+                    if let problem = model.ownCameraProblem {
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                    } else if !model.usesOwnCamera && model.freeSlots == 0 {
+                        Text("Alle \(MonitorReceiver.maximumCameras) Plätze sind belegt.")
+                    } else {
+                        Text("Vorne filmt dich, während du zusiehst. Hinten, wenn jemand anderes das Gerät hält und dich filmt.")
+                    }
                 }
                 Section {
                     Stepper(value: Binding(get: { model.testCameraCount }, set: { model.setTestCameraCount($0) }),

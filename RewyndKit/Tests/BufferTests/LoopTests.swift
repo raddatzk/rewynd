@@ -138,28 +138,35 @@ struct LoopTests {
         #expect(player.state.position == player.state.duration)
     }
 
-    @Test func fromTheDelayTheLoopEndsAtWhatWasShown() throws {
-        let store = StreamStore(mode: .delayed(.seconds(20)))
+    /// The case from the device test: delay 10 s, an attempt in seconds 1 to 8, replay at 10 s.
+    /// The attempt has not been on screen yet; the replay must contain all of it, selected.
+    @Test func fromTheDelayTheReplayHoldsTheAttemptNotYetShown() throws {
+        let store = StreamStore(mode: .delayed(.seconds(10)))
         var generator = StreamGenerator(keyframeBytes: 10, frameBytes: 1)
+        // 60 s of stream; the attempt is in the last 10 s, from 51 s to 58 s.
         for _ in 0..<(30 * 60) {
             store.append(generator.next(), arrival: Timestamp(nanoseconds: generator.presentationTime))
         }
         let now = Timestamp.seconds(60)
         let shown = try #require(store.advance(now: now).frames.last?.frame.sample.sequence)
-        #expect(shown == 1199)
+        #expect(shown == 1499) // 50 s: the delayed picture, before the attempt
 
-        #expect(store.startLoop(window: .seconds(10)))
-        var lastInLoop: UInt64 = 0
+        #expect(store.startLoop(window: .seconds(20), selection: .seconds(10)))
+        let state = try #require(store.loopState)
+        #expect(state.duration > .milliseconds(19_900))
+        // The selection starts at the picture that was shown and runs to now.
+        var played: Set<UInt64> = []
         var tick = now
         for _ in 0..<(60 * 11) {
             tick = tick + .nanoseconds(16_666_667)
-            if let last = store.advance(now: tick).frames.filter(\.display).last?.frame.sample.sequence {
-                lastInLoop = max(lastInLoop, last)
+            for frame in store.advance(now: tick).frames where frame.display {
+                played.insert(frame.frame.sample.sequence)
             }
         }
-        // The loop repeats the 10 s up to the delayed picture, not the 20 s after it.
-        #expect(lastInLoop == shown)
-        #expect(store.loopState!.duration > .milliseconds(9_900))
+        let attempt = Set(UInt64(51 * 30)..<UInt64(58 * 30))
+        #expect(attempt.isSubset(of: played))
+        #expect(played.max() == 1799)
+        #expect(played.min()! >= shown - 1)
     }
 
     @Test func fromLiveTheLoopEndsAtTheNewestFrame() {

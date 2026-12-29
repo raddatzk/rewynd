@@ -47,11 +47,11 @@ public final class StreamStore: Sendable {
     /// Freezes the last `window` of the stream for a replay and plays its last `selection`.
     /// False if nothing was received yet.
     ///
-    /// In delayed mode the window ends at the frame being shown, so the replay starts with what
-    /// was just watched. In live mode it ends at the newest frame.
+    /// The window ends at the newest frame, also in delayed mode: what was done during the delay
+    /// has not been shown yet, and that is what the replay is for.
     @discardableResult
     public func startLoop(window: Duration, selection: Duration? = nil) -> Bool {
-        guard let end = replayEnd, let oldest = oldestPlayoutTime else { return false }
+        guard let end = newestPlayoutTime, let oldest = oldestPlayoutTime else { return false }
         return startLoop(from: max(end - window, oldest), to: end, selection: selection)
     }
 
@@ -67,20 +67,9 @@ public final class StreamStore: Sendable {
         }
     }
 
-    /// Where a replay started now would end: the frame being shown in delayed mode, the newest
-    /// frame in live mode. Nil before anything was received.
-    public var replayEnd: Timestamp? {
-        state.withLock { state in
-            switch state.cursor.mode {
-            case .live:
-                return state.buffer.last?.playoutTime
-            case .delayed:
-                guard let index = state.cursor.currentIndex, state.buffer.contains(index) else {
-                    return state.buffer.last?.playoutTime
-                }
-                return state.buffer[index].playoutTime
-            }
-        }
+    /// Playout time of the newest frame held: where a replay started now ends.
+    public var newestPlayoutTime: Timestamp? {
+        state.withLock { $0.buffer.last?.playoutTime }
     }
 
     /// Playout time of the oldest frame held.

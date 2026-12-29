@@ -307,7 +307,7 @@ struct FilmstripScrubber: View {
         "\(max(seconds, 0).formatted(.number.precision(.fractionLength(1)))) s"
     }
 
-    /// Relative to the end of the window, the frame shown when the replay started.
+    /// Relative to the end of the window: the moment the replay started.
     private func relativeText(_ time: Double) -> String {
         let back = duration - time
         return back < 0.05 ? secondsText(0) : "−\(secondsText(back))"

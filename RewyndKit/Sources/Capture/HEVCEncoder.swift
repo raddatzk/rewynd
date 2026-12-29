@@ -153,11 +153,14 @@ public final class HEVCEncoder: Sendable {
     }
 
     public func invalidate() {
-        state.withLock { state in
-            if let session = state.session {
-                VTCompressionSessionInvalidate(session)
-            }
-            state.session = nil
+        // Outside the lock: invalidating waits for frames still being encoded, and their
+        // output callback takes the lock.
+        let session = state.withLock { state -> VTCompressionSession? in
+            defer { state.session = nil }
+            return state.session
+        }
+        if let session {
+            VTCompressionSessionInvalidate(session)
         }
     }
 

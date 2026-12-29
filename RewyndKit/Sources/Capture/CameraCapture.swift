@@ -2,7 +2,7 @@
 import Foundation
 import Synchronization
 
-/// The device's back camera at 1080p and 30 fps.
+/// One of the device's cameras at 1080p and 30 fps, the back camera unless told otherwise.
 ///
 /// Frames are not rotated on the camera: each frame carries the rotation the monitor has to
 /// apply, which is cheaper than rotating every image here.
@@ -31,7 +31,7 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
 
         public var errorDescription: String? {
             switch self {
-            case .noCamera: "This device has no back camera."
+            case .noCamera: "This device has no such camera."
             case .cannotAddInput, .cannotAddOutput: "The camera could not be set up."
             case .accessDenied: "Camera access is not allowed. Enable it in Settings."
             }
@@ -50,13 +50,16 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
     private let rotation = Atomic<UInt16>(90)
     private let frameHandler: @Sendable (CapturedFrame) -> Void
     private let eventHandler: @Sendable (Event) -> Void
+    public let position: AVCaptureDevice.Position
     /// The camera in use, after `configure()`.
     public private(set) var device: AVCaptureDevice?
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
     private var notificationTokens: [NSObjectProtocol] = []
 
-    public init(frames: @escaping @Sendable (CapturedFrame) -> Void, events: @escaping @Sendable (Event) -> Void) {
+    public init(position: AVCaptureDevice.Position = .back, frames: @escaping @Sendable (CapturedFrame) -> Void,
+                events: @escaping @Sendable (Event) -> Void) {
+        self.position = position
         self.frameHandler = frames
         self.eventHandler = events
         super.init()
@@ -80,7 +83,7 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
     @MainActor
     public func configure() throws {
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { throw CaptureError.accessDenied }
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
             throw CaptureError.noCamera
         }
         self.device = device
@@ -99,8 +102,15 @@ public final class CameraCapture: NSObject, @unchecked Sendable {
         output.setSampleBufferDelegate(self, queue: outputQueue)
         guard session.canAddOutput(output) else { throw CaptureError.cannotAddOutput }
         session.addOutput(output)
-        if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(0) {
-            connection.videoRotationAngle = 0
+        if let connection = output.connection(with: .video) {
+            if connection.isVideoRotationAngleSupported(0) {
+                connection.videoRotationAngle = 0
+            }
+            // The front camera too shows people as others see them, like every other camera.
+            if connection.isVideoMirroringSupported {
+                connection.automaticallyAdjustsVideoMirroring = false
+                connection.isVideoMirrored = false
+            }
         }
         if session.canAddOutput(metadataOutput) {
             session.addOutput(metadataOutput)
