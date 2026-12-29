@@ -36,6 +36,49 @@ The tests cover the ring buffer and replay timing, the wire protocol, pairing an
 
 The checklist for iPhone and iPad is in [device-test.md](device-test.md).
 
+## Releases and TestFlight
+
+Pushing a version tag builds the app, uploads it to App Store Connect, where it appears in
+TestFlight, and then creates the GitHub release for the tag (`.github/workflows/testflight.yml`).
+Pushes and pull requests run the package tests and build the app for the simulator
+(`.github/workflows/tests.yml`).
+
+**To release:**
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The version comes from the tag, the build number from the workflow run, so every upload has a
+higher one. The release is only created once the upload went through. Versions below 1.0 are
+marked as pre-releases.
+
+**Release notes** are the tagged commit's message (trailers like `Co-Authored-By` left out). They
+become the GitHub release's text and, once App Store Connect has processed the build, its
+"What to Test" in TestFlight (`ci/testflight_notes.py`, via the App Store Connect API). That text
+is set for the app's primary language, `de-DE` unless the repository variable `ASC_LOCALE` says
+otherwise. So write the commit you tag as the notes you want testers to read.
+
+**Signing** happens in Apple's cloud with an App Store Connect API key; no certificates or profiles
+are kept in the repository. One-time setup:
+
+1. In App Store Connect, create the app with the bundle id `me.raddatz.rewynd`.
+2. Under Users and Access › Integrations › App Store Connect API, create a team key with the
+   **Admin** role (needed for cloud-managed distribution certificates) and download the `.p8` file.
+3. In the GitHub repository, under Settings › Secrets and variables › Actions, add:
+   - `ASC_KEY_ID`: the key's ID
+   - `ASC_ISSUER_ID`: the issuer ID shown above the keys
+   - `ASC_KEY_P8`: the whole content of the `.p8` file
+
+The key is written to a temporary file for the build only and removed afterwards. Builds go to
+internal testers without review; external testers need Beta App Review in App Store Connect.
+
+The app declares `ITSAppUsesNonExemptEncryption = NO` (it only uses the system's TLS) and ships a
+privacy manifest (`App/Resources/PrivacyInfo.xcprivacy`): no tracking, no collected data, and
+UserDefaults only for its own settings.
+
+The hosted runners have no multicast, so CI skips the Bonjour tests; run them locally.
+
 ## Developing without a second device
 
 - In the simulator the camera role sends a synthetic picture with a clock and a frame counter, so two simulators can stream to each other. On a device it can be forced with the launch argument `-testSource YES`.

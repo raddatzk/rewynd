@@ -20,16 +20,18 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_rewynd._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Rewynd uses the camera to film you and show the picture on your monitor, also on this device.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Rewynd saves the replays you choose to Photos. It never reads your library.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Rewynd finds and connects to your other devices on the local network. Video never leaves your devices.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Rewynd saves the replays you choose to Photos. It never reads your library.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>

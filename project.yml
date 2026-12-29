@@ -68,5 +68,7 @@ targets:
         NSCameraUsageDescription: Rewynd uses the camera to film you and show the picture on your monitor, also on this device.
         NSPhotoLibraryAddUsageDescription: Rewynd saves the replays you choose to Photos. It never reads your library.
         NSLocalNetworkUsageDescription: Rewynd finds and connects to your other devices on the local network. Video never leaves your devices.
+        # Only the system's TLS is used, which is exempt from export documentation.
+        ITSAppUsesNonExemptEncryption: false
         NSBonjourServices:
           - _rewynd._tcp

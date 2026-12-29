@@ -1,0 +1,128 @@
+name: TestFlight
+
+# Pushing a tag like v0.1.0 builds the app, uploads it to App Store Connect (TestFlight) and,
+# once the upload went through, creates the GitHub release for the tag. The tagged commit's
+# message becomes the release notes and TestFlight's "What to Test".
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write  # to create the release
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: xcode-27
+    # Includes waiting for App Store Connect to process the build.
+    timeout-minutes: 75
+    # Forks have no access to the signing secrets.
+    if: github.repository == 'raddatzk/rewynd'
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version and build number
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v0.1.0"
+            exit 1
+          fi
+          # Every upload needs a higher build number; the run number only goes up.
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Building $VERSION ($GITHUB_RUN_NUMBER)"
+
+      # The tagged commit's message, without trailers such as Co-Authored-By.
+      - name: Release notes
+        run: |
+          git log -1 --format=%B HEAD > "$RUNNER_TEMP/message.txt"
+          python3 -c 'import re, sys; text = open(sys.argv[1]).read(); text = re.sub(r"(?m)^[A-Za-z-]+: .*<[^>]*>\s*$", "", text).strip(); open(sys.argv[2], "w").write(text + "\n")' \
+            "$RUNNER_TEMP/message.txt" "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Select the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      # The App Store Connect API key lets Xcode sign in the cloud: no certificates in the repo.
+      - name: App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::Set the secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8"
+            exit 1
+          fi
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project Rewynd.xcodeproj -scheme Rewynd -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Rewynd.xcarchive" \
+            MARKETING_VERSION=${{ steps.version.outputs.version }} \
+            CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Upload to App Store Connect
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Rewynd.xcarchive" \
+            -exportOptionsPlist ci/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # Only after a successful upload: a release means the build is on its way to TestFlight.
+      # Versions below 1.0 are marked as pre-releases.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          PRERELEASE=""
+          [[ "$VERSION" == 0.* ]] && PRERELEASE="--prerelease"
+          gh release create "$TAG" --verify-tag --title "Rewynd $VERSION" $PRERELEASE \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      # Waits for App Store Connect to process the build, then sets the same notes as
+      # "What to Test". The locale is the app's primary language (repository variable ASC_LOCALE).
+      - name: What to Test in TestFlight
+        env:
+          ASC_KEY_PATH: ${{ env.KEY_PATH }}
+          LOCALE: ${{ vars.ASC_LOCALE || 'de-DE' }}
+        run: |
+          python3 ci/testflight_notes.py me.raddatz.rewynd \
+            "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.build }}" \
+            "$RUNNER_TEMP/notes.md" "$LOCALE"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
