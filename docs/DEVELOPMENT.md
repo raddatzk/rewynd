@@ -79,9 +79,9 @@ UserDefaults only for its own settings.
 
 The hosted runners have no multicast, so CI skips the Bonjour tests; run them locally.
 
-The workflows run on GitHub's standard `macos-26` runner with its newest Xcode. To use another
-runner (for example the Xcode 27 image, `xcode-27`, where it is available for the repository), set
-the repository variable `MACOS_RUNNER`.
+The workflows run on GitHub's Xcode 27 image (`xcode-27`) with its newest Xcode, since App Store
+Connect requires the iOS 27 SDK from April 2027. macOS runners are sometimes scarce: a job that gets
+no runner within 15 minutes is cancelled and can simply be re-run.
 
 ## Developing without a second device
 
