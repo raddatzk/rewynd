@@ -43,15 +43,31 @@ TestFlight, and then creates the GitHub release for the tag (`.github/workflows/
 Pushes and pull requests run the package tests and build the app for the simulator
 (`.github/workflows/tests.yml`).
 
+**Versions and tags.** An app has two numbers: the version testers and users see (`0.3.0`) and
+the build number, which only has to go up with every upload. TestFlight takes many builds of one
+version, and only the first build of a version goes through Beta App Review in full; later ones
+usually reach external testers without a new review. So a new version is for a new set of
+features, and fixes go out as further builds of the same version:
+
+| Tag | Uploads | GitHub release |
+|---|---|---|
+| `v0.3.0-beta.1` | version 0.3.0, next build | "Rewynd 0.3.0 beta 1", pre-release |
+| `v0.3.0-beta.2` | version 0.3.0, next build | "Rewynd 0.3.0 beta 2", pre-release |
+| `v0.3.0` | version 0.3.0, next build | "Rewynd 0.3.0" (pre-release below 1.0) |
+
+The plain tag marks the finished version, the build meant for the App Store. Once a version is
+released in the App Store, App Store Connect takes no more builds of it: fixes then need the next
+version (`v0.3.1-beta.1`). For 0.2.0, which was tagged `v0.2.0` before betas existed, fixes
+continue as `v0.2.0-beta.2` and so on.
+
 **To release:**
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.3.0-beta.1 && git push origin v0.3.0-beta.1
 ```
 
 The version comes from the tag, the build number from the workflow run, so every upload has a
-higher one. The release is only created once the upload went through. Versions below 1.0 are
-marked as pre-releases.
+higher one. The release is only created once the upload went through.
 
 **Release notes** are the tagged commit's message (trailers like `Co-Authored-By` left out). They
 become the GitHub release's text and, once App Store Connect has processed the build, its

@@ -1,6 +1,6 @@
 name: TestFlight
 
-# Pushing a tag like v0.1.0 builds the app, uploads it to App Store Connect (TestFlight) and,
+# Pushing a tag like v0.3.0 or v0.3.0-beta.2 builds the app, uploads it to App Store Connect (TestFlight) and,
 # once the upload went through, creates the GitHub release for the tag. The tagged commit's
 # message becomes the release notes and TestFlight's "What to Test".
 on:
@@ -32,16 +32,25 @@ jobs:
         id: version
         env:
           TAG: ${{ github.ref_name }}
+        # v0.3.0 is the finished version, v0.3.0-beta.2 the second test build of it. Both upload
+        # as version 0.3.0: TestFlight takes many builds of one version, and only the first of
+        # them goes through Beta App Review in full.
         run: |
-          VERSION="${TAG#v}"
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-            echo "::error::'$TAG' is not a version tag like v0.1.0"
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+(\.[0-9]+)?)(-beta\.([0-9]+))?$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v0.3.0 or v0.3.0-beta.2"
             exit 1
           fi
+          VERSION="${BASH_REMATCH[1]}"
+          BETA="${BASH_REMATCH[4]}"
+          TITLE="Rewynd $VERSION${BETA:+ beta $BETA}"
           # Every upload needs a higher build number; the run number only goes up.
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
-          echo "Building $VERSION ($GITHUB_RUN_NUMBER)"
+          {
+            echo "version=$VERSION"
+            echo "beta=$BETA"
+            echo "title=$TITLE"
+            echo "build=$GITHUB_RUN_NUMBER"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $TITLE as $VERSION ($GITHUB_RUN_NUMBER)"
 
       # The tagged commit's message, without trailers such as Co-Authored-By.
       - name: Release notes
@@ -119,16 +128,18 @@ jobs:
             -authenticationKeyIssuerID "$SIGNING_ISSUER_ID"
 
       # Only after a successful upload: a release means the build is on its way to TestFlight.
-      # Versions below 1.0 are marked as pre-releases.
+      # Betas and versions below 1.0 are marked as pre-releases.
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.version.outputs.version }}
+          BETA: ${{ steps.version.outputs.beta }}
+          TITLE: ${{ steps.version.outputs.title }}
         run: |
           PRERELEASE=""
-          [[ "$VERSION" == 0.* ]] && PRERELEASE="--prerelease"
-          gh release create "$TAG" --verify-tag --title "Rewynd $VERSION" $PRERELEASE \
+          if [[ -n "$BETA" || "$VERSION" == 0.* ]]; then PRERELEASE="--prerelease"; fi
+          gh release create "$TAG" --verify-tag --title "$TITLE" $PRERELEASE \
             --notes-file "$RUNNER_TEMP/notes.md"
 
       # Waits for App Store Connect to process the build, then sets the same notes as
